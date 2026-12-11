@@ -10,7 +10,6 @@ This directory contains in-depth documentation, architecture designs, configurat
 |---|---|---|---|
 | **Traefik** | Reverse Proxy & Ingress | `:80`, `:443` (Hosts `traefik.spencer.lan`) | [Traefik Guide](traefik.md) |
 | **CrowdSec** | Intrusion Detection & Traefik Bouncer | `:8080` (Internal `net1` network) | [CrowdSec Guide](crowdsec.md) |
-| **OmniRoute Gateway** | Universal AI Gateway & LLM Router (Standalone) | `llm.spencer.lan` (:20128) | [OmniRoute Guide](omniroute.md) |
 | **Open WebUI** | Multi-Model Generative AI Chat Interface | `chat.spencer.lan`, `ai.spencer.lan` (:8080) | [Open WebUI Guide](open-webui.md) |
 | **Open Terminal** | Sandboxed Remote Shell & Agent Substrate (OpenBao, GitHub & Gitea CLIs pre-installed) | `:8000` (Internal `ai` network) | [Open Terminal Guide](open-terminal.md) |
 | **Llama.cpp Server** | Hybrid MoE LLM Engine (--n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md) |
@@ -30,15 +29,15 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Glances** | Hardware Telemetry & GPU Performance Monitor | `glances.spencer.lan`, `stats.spencer.lan` (:61208) | [Glances Guide](glances.md) |
 | **Prometheus & Grafana** | Historical Metrics TSDB, GPU/Host Exporters & Unified Dashboards | `grafana.spencer.lan`, `metrics.spencer.lan` (:3000), internal `:9090` | [Monitoring Guide](monitoring.md) |
 | **Backup & Recovery** | Automated Daily Backups, Synology NAS Replication & Restore Runbook | Host cron `02:00`, `/mnt/nas-backups/homelab-backups` | [Backup & Restore Runbook](backup-restore.md) |
-| *Retired Services* | *Archived Services Stack* | *Retired (ollama, momoe, litellm, hindsight, memlord, hermes, legacy chat, database, agent vault, infisical)* | [Ollama](archive/ollama.md), [MoMoE](archive/momoe.md), [LiteLLM](archive/litellm.md), [Hindsight](archive/hindsight.md), [Memlord](archive/memlord.md), [Hermes Agent](archive/hermes.md), [Hermes Sandbox](archive/hermes-terminal-image/README.md), [Legacy Stack](archive/open-webui-legacy-stack.md), [Agent Vault](archive/agent-vault.md), [Infisical](archive/infisical.md) |
+| *Retired Services* | *Archived Services Stack* | *Retired (ollama, momoe, litellm, omniroute, hindsight, memlord, hermes, legacy chat, database, agent vault, infisical)* | [Ollama](archive/ollama.md), [MoMoE](archive/momoe.md), [LiteLLM](archive/litellm.md), [OmniRoute](archive/omniroute.md), [Hindsight](archive/hindsight.md), [Memlord](archive/memlord.md), [Hermes Agent](archive/hermes.md), [Hermes Sandbox](archive/hermes-terminal-image/README.md), [Legacy Stack](archive/open-webui-legacy-stack.md), [Agent Vault](archive/agent-vault.md), [Infisical](archive/infisical.md) |
 
 ---
 
 ## 🌐 Network Topologies
 
-1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, OmniRoute, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, Homepage, Glances, Traefik API).
-2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, Open Terminal, llama-server, llama-embed, llama-embed-minilm, OmniRoute, OpenBao, SearXNG, Firecrawl, ntfy, Paperless-ngx, Homepage, Glances).
+1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, Homepage, Glances, Grafana, Traefik API).
+2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, Open Terminal, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Paperless-ngx, Homepage, Glances).
 3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Authentik, Gitea, Paperless-ngx).
-4. **`redis`**: Dedicated caching network shared between Valkey, OmniRoute (cache & rate limiter), SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).
+4. **`redis`**: Dedicated caching network shared between Valkey, SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).
 5. **`paperless-internal`**: Isolated bridge network for Paperless conversion backends (`gotenberg:3000`, `tika:9998`).
 6. **Host Networking**: Utilized by `brscan-skey` (`network_mode: host`) to receive physical Brother scanner UDP button push events (port 54925) and SNMP device communication across the LAN.

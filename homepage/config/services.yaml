@@ -5,12 +5,6 @@
         description: "Modern Generative AI Chat & Multi-Model Interface"
         server: local-docker
         container: open-webui
-    - OmniRoute Gateway:
-        icon: openai.png
-        href: https://llm.spencer.lan
-        description: "Universal AI Gateway & Dynamic LLM Router (Standalone)"
-        server: local-docker
-        container: omniroute
     - Llama.cpp MoE Engine:
         icon: mdi-cpu-64-bit
         href: https://chat.spencer.lan

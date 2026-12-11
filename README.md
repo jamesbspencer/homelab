@@ -12,7 +12,6 @@ Detailed architectural designs, configuration options, environment variables, an
 |---|---|---|---|
 | **Traefik** | Reverse proxy, SSL, Geoblock (US Only) & edge router | `:80`, `:443` (`https://traefik.spencer.lan`) | [Traefik Guide](docs/traefik.md) |
 | **CrowdSec** | Intrusion detection & Traefik Bouncer plugin | `:8080` (Internal `net1` network) | [CrowdSec Guide](docs/crowdsec.md) |
-| **OmniRoute Gateway** | Universal AI gateway, OpenAI/Anthropic proxy & dynamic router (Standalone) | `https://llm.spencer.lan` (:20128) | [OmniRoute Guide](docs/omniroute.md) |
 | **Open WebUI** | Multi-model generative AI chat & memory client (Fernet valve encryption at rest) | `https://chat.spencer.lan` / `https://ai.spencer.lan` (:8080) | [Open WebUI Guide](docs/open-webui.md) |
 | **Open Terminal** | Sandboxed remote shell & agent execution substrate (OpenBao, GitHub & Gitea CLIs pre-installed) | `:8000` (Internal `ai` network) | [Open Terminal Guide](docs/open-terminal.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
@@ -52,7 +51,7 @@ flowchart TB
         Traefik -->|sso / login| Authentik
         Traefik -->|chat / ai| OpenWebUI["Open WebUI :8080"]
         Traefik -->|knowledge / rag| KnowledgeSearchUI["Knowledge Search :8000"]
-        Traefik -->|llm| OmniRouteUI["OmniRoute :20128"]
+        Traefik -->|grafana / metrics| GrafanaUI["Grafana :3000"]
         Traefik -->|logs| DozzleUI["Dozzle :8080"]
         Traefik -->|push| Ntfy["ntfy :80"]
         Traefik -->|vault| OpenBaoUI["OpenBao :8200"]
@@ -67,14 +66,12 @@ flowchart TB
     subgraph AICore ["🧠 AI Agent & Inference Layer (ai)"]
         LlamaServer["llama-server Hybrid MoE\n(RTX 3060 12GB + RAM AVX-512 :8080)"]
         LlamaEmbed["llama-embed Zero-VRAM Embeddings\n(CPU nomic-embed-text :8081)"]
-        OmniRoute["OmniRoute AI Gateway (Standalone)\n(Universal Router, Optimizer & Cache :20128)"]
         OpenTerminal["Open Terminal Sandbox\n:8000 (Agent Shell & Files)"]
         
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
         OpenWebUI -->|Remote Shell & Workspace| OpenTerminal
-        OmniRoute -.->|Optional Upstream Inference| LlamaServer
-        OmniRoute -.->|Optional Cloud Fallbacks| CloudLLM[OpenRouter / Groq / DeepSeek]
+        OpenWebUI -.->|Optional Free Cloud LLMs| CloudLLM[OpenRouter / Gemini / Groq / Cerebras]
     end
 
     %% Tools, Search & Scraping Cluster
@@ -106,7 +103,6 @@ flowchart TB
     end
 
     OpenWebUI -->|Memory & Vectors| PGVector
-    OmniRoute <-->|Cache & Rate Limiting| Valkey
     SearXNG -->|Result Cache| Valkey
     Firecrawl -->|Rate Limiting| Valkey
 ```
@@ -138,9 +134,8 @@ flowchart TB
 │   ├── homepage.md          # Homepage service directory & health dashboard guide
 │   ├── knowledge-search.md  # pgvector knowledge chunk search Web UI & API guide
 │   ├── llama-cpp.md         # Llama.cpp MoE engine & zero-VRAM embeddings guide
+│   ├── monitoring.md        # Prometheus, Grafana & GPU/host exporters guide
 │   ├── ntfy.md              # ntfy push notification gateway guide
-│   ├── ollama.md            # Ollama setup & GPU acceleration guide
-│   ├── omniroute.md         # OmniRoute universal AI gateway, proxy & optimizer guide
 │   ├── openbao.md           # OpenBao secrets & encryption management guide
 │   ├── open-terminal.md     # Open Terminal agent execution sandbox guide
 │   ├── open-webui.md        # Open WebUI generative chat & memory client guide
@@ -166,9 +161,6 @@ flowchart TB
 │   └── docker-entrypoint.sh # Container startup orchestrator & CLI pass-through
 ├── ntfy/                    # ntfy notification cache & persistent alert store
 ├── nuq-postgres/            # NuQ PostgreSQL persistent crawl state database
-├── ollama/                  # Cached LLM model weights
-├── omniroute/               # OmniRoute persistent SQLite data & secrets
-│   └── data/                # SQLite database (storage.sqlite), cache & server env
 ├── openbao/                 # OpenBao server configuration & Raft storage
 │   ├── config/              # OpenBao server configuration (bao.hcl)
 │   └── data/                # Persistent Raft transactional database
@@ -228,12 +220,6 @@ docker compose ps
 Navigate to `https://traefik.spencer.lan` or check logs:
 ```bash
 docker compose logs -f traefik
-```
-
-### Test OmniRoute AI Gateway
-```bash
-curl -kfsSL https://llm.spencer.lan/healthz
-curl -kfsSL https://llm.spencer.lan/v1/models -H "Authorization: Bearer ${OMNIROUTE_MASTER_KEY}"
 ```
 
 ### Test Llama.cpp MoE GPU Inference

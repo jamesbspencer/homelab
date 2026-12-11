@@ -38,6 +38,11 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Upgraded host Ubuntu 26.04 packages (kernel `7.0.0-48-generic`, NVIDIA `595.112.07`, NVIDIA Container Toolkit `1.20.2`, Docker CE `29.10.2`, Compose `v5.8.1`).
   - Upgraded container fleet: Traefik `3.7.12 → 3.8.2` (`crowdsec-bouncer v1.8.4`, `geoblock v0.3.9`), Authentik `2026.8.1 → 2026.11.0`, Paperless-ngx `3.4.2 → 3.6.0`, Gitea `1.27.3 → 28.4.0`, Dozzle `v10.10.0 → v11.6.2`, OpenBao `2.7.2 → 2.7.3`, CrowdSec `1.8.1 → 1.8.3` (+ hub update), Valkey `9.1.1 → 9.2.2`, PostgreSQL `16.15 → 16.16`, `llama.cpp` `b12182 → 1.1.1-dev (b13186)`, `open-webui`, `omniroute`, `homepage`, `ntfy`, `searxng`, and rebuilt `open-terminal` with `gh v2.107.0` and `OpenBao v2.7.3`.
 
+### Removed
+- **OmniRoute AI Gateway (`omniroute`)**:
+  - Decommissioned standalone `omniroute` container (`diegosouzapw/omniroute:latest`) and removed Traefik router (`llm.spencer.lan`) and Homepage tile in favor of connecting free cloud LLM providers (OpenRouter `:free`, Gemini, Groq, Cerebras) directly in Open WebUI alongside local `llama-server`.
+  - Archived `./omniroute/data` to `archives/omniroute-backup-20261211.tar.gz`, purged local container image, moved `docs/omniroute.md` to [`docs/archive/omniroute.md`](docs/archive/omniroute.md), and updated [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh), [`.env.example`](.env.example), [`AGENTS.md`](AGENTS.md), [`TODO.md`](TODO.md), [`README.md`](README.md), and [`docs/README.md`](docs/README.md).
+
 ---
 
 ## [2026-11-15]

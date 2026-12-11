@@ -20,14 +20,9 @@ This file tracks upcoming features, architectural improvements, and exploration 
 
 ---
 
-### 3. 🔀 OmniRoute AI Gateway & Intelligent Multi-Tier Model Routing
-- [x] **OmniRoute Gateway Deployment**: Replaced LiteLLM with OmniRoute (`diegosouzapw/omniroute:latest`) on `https://llm.spencer.lan` (internal port `20128`) with SQLite transactional storage, eliminating PostgreSQL database coupling.
-- [x] **Local Engine Integration & Model Aliases**: Connected Ollama (`http://ollama:11434/v1`) and MoMoE (`http://momoe:8080/v1`), mapping zero-prefix aliases for `gemma4:12b`, `qwen2.5:14b`, `ornith-1.5-35b`, `momoe`, and `nomic-embed-text`.
-- [x] **Client Switchover & Verification**: Re-routed Open WebUI chat and RAG embeddings to `http://omniroute:20128/v1`, verified full test suite (14/14 passing).
-- [x] **Cache & Database Maintenance**: Connected Valkey cache on `redis` network, archived final LiteLLM database backup (`archives/litellm_final_backup.sql.gz`), and updated `scripts/pgvector-maintenance.sh`.
-- [ ] **Automated Local-to-Cloud Fallback**: Configure multi-provider fallback chains in OmniRoute so if local Ollama or MoMoE encounters high latency, GPU saturation, or errors, requests automatically failover to cloud providers (e.g., DeepSeek-V3 or Groq).
-- [ ] **Model Tiering by Capability**: Dynamically dispatch fast classification, code execution, and complex reasoning tasks to optimal backends via custom OmniRoute routing rules.
-- [ ] **Budget & Token Rate Limiting**: Configure spend caps and TPM (tokens per minute) rate limits per virtual key in OmniRoute to prevent runaway agent loops.
+### 3. 🛑 OmniRoute AI Gateway (Decommissioned 2026-12-11)
+- [x] **OmniRoute Gateway Deployment & Decoupling**: Deployed `omniroute` to replace LiteLLM, then decoupled Open WebUI directly to `llama-server:8080/v1` and `llama-embed:8081/v1`.
+- [x] **Decommission & Archival**: Archived `./omniroute/data` to `archives/omniroute-backup-20261211.tar.gz`, stopped and removed container/image, removed Traefik router (`llm.spencer.lan`) and Homepage tile, moved `docs/omniroute.md` to `docs/archive/omniroute.md`, and transitioned to direct Open WebUI cloud connections (OpenRouter `:free`, Gemini, Groq, Cerebras) alongside local `llama-server`.
 
 ---
 

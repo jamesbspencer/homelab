@@ -204,7 +204,7 @@ if [ "$LITELLM_EXISTS" = "1" ]; then
         run_psql litellm -c "DELETE FROM \"LiteLLM_WorkflowEvent\" WHERE created_at < NOW() - INTERVAL '${SPEND_DAYS} days';" || true
     fi
 else
-    log "\n🧹 Step 1: Skipping LiteLLM Spend Logs (OmniRoute active, LiteLLM PostgreSQL database decommissioned)."
+    log "\n🧹 Step 1: Skipping LiteLLM Spend Logs (legacy LiteLLM PostgreSQL database decommissioned)."
 fi
 
 # --- STEP 2: Vacuum & Analyze ---
@@ -250,7 +250,7 @@ if [ "$LITELLM_EXISTS" = "1" ]; then
     SPEND_LOGS_SIZE_AFTER=$(run_psql_val litellm "SELECT pg_size_pretty(pg_total_relation_size('\"LiteLLM_SpendLogs\"'));" 2>/dev/null || echo "N/A")
     LITELLM_SUMMARY="• litellm DB:   ${LITELLM_SIZE_BEFORE} ➔ ${LITELLM_SIZE_AFTER} (SpendLogs: ${SPEND_LOGS_SIZE_BEFORE} ➔ ${SPEND_LOGS_SIZE_AFTER})"
 else
-    LITELLM_SUMMARY="• Gateway DB:   OmniRoute active (local SQLite, zero PostgreSQL load)"
+    LITELLM_SUMMARY="• Inference:    Direct llama-server + Open WebUI (zero gateway DB load)"
 fi
 OPENWEBUI_SIZE_AFTER=$(run_psql_val openwebui "SELECT pg_size_pretty(pg_database_size('openwebui'));")
 if [ "$KNOWLEDGE_EXISTS" = "1" ]; then

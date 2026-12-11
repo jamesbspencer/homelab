@@ -413,55 +413,6 @@ services:
       # Load balancer service
       - "traefik.http.services.ntfy-svc.loadbalancer.server.port=80"
 
-  omniroute:
-    image: diegosouzapw/omniroute:latest
-    container_name: omniroute
-    restart: unless-stopped
-    stop_grace_period: 30s
-    networks:
-      - net1
-      - ai
-      - redis
-    volumes:
-      - ./omniroute/data:/app/data
-    environment:
-      - PORT=20128
-      - JWT_SECRET=${OMNIROUTE_JWT_SECRET}
-      - API_KEY_SECRET=${OMNIROUTE_API_KEY_SECRET}
-      - INITIAL_PASSWORD=${OMNIROUTE_INITIAL_PASSWORD}
-      - REDIS_URL=redis://valkey:6379
-      - OMNIROUTE_MEMORY_MB=1024
-      - REQUIRE_API_KEY=true
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
-      - GROQ_API_KEY=${GROQ_API_KEY:-}
-      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
-      - MOMOE_API_KEY=${MOMOE_API_KEY:-momoe-local}
-    depends_on:
-      valkey:
-        condition: service_healthy
-    healthcheck:
-      test: ["CMD", "node", "/app/healthcheck.mjs"]
-      interval: 15s
-      timeout: 5s
-      retries: 5
-      start_period: 25s
-    labels:
-      - "traefik.enable=true"
-      # Internal LAN Router - Web UI Dashboard (Priority 50)
-      - "traefik.http.routers.omniroute-web.rule=Host(`llm.spencer.lan`)"
-      - "traefik.http.routers.omniroute-web.entrypoints=websecure"
-      - "traefik.http.routers.omniroute-web.tls=true"
-      - "traefik.http.routers.omniroute-web.priority=50"
-      - "traefik.http.routers.omniroute-web.service=omniroute-svc"
-      # Internal LAN Router - API & Models bypass ForwardAuth via Bearer auth (Priority 100)
-      - "traefik.http.routers.omniroute-api.rule=Host(`llm.spencer.lan`) && (PathPrefix(`/v1`) || PathPrefix(`/healthz`))"
-      - "traefik.http.routers.omniroute-api.entrypoints=websecure"
-      - "traefik.http.routers.omniroute-api.tls=true"
-      - "traefik.http.routers.omniroute-api.priority=100"
-      - "traefik.http.routers.omniroute-api.service=omniroute-svc"
-      # Load balancer service
-      - "traefik.http.services.omniroute-svc.loadbalancer.server.port=20128"
-
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPENWEBUI_VERSION:-main}
     container_name: open-webui
