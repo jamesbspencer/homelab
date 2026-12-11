@@ -21,7 +21,9 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added `/etc/logrotate.d/traefik` (`daily`, `size 50M`, `rotate 7`, `copytruncate`, `compress`) to rotate `/data/homelab/traefik/logs/access.log`.
 
 ### Changed
-- **Security Hardening**:
+- **Security & Compose Hardening**:
+  - Provisioned least-privilege read-only PostgreSQL role `knowledge_ro` (with `SELECT` + default privileges on `openwebui_knowledge` and `openwebui`) for `knowledge-search` instead of superuser `postgres`, and dropped orphaned legacy roles (`agentvault`, `infisical`, `litellm`).
+  - Pinned core service default tags in [`docker-compose.yaml`](docker-compose.yaml) (`traefik:v3.8`, `crowdsec:v1.8.3`, `dozzle:v11.6`, `openbao:2.7`, `gitea:28.4`, `paperless-ngx:3.6`), enabled `ping: {}` in [`traefik/traefik.yml`](traefik/traefik.yml), and added missing `healthcheck` and memory `limits` blocks across `traefik`, `crowdsec`, `searxng`, `nuq-postgres`, `playwright-service`, `firecrawl`, `rabbitmq`, and `paperless`.
   - Enabled `GITEA__service__ALLOW_ONLY_EXTERNAL_REGISTRATION=true` in [`docker-compose.yaml`](docker-compose.yaml) so WAN-exposed Gitea only permits account provisioning through Authentik OIDC.
   - Added Authentik ForwardAuth (`authentik@file`) to the `glances` (`glances.spencer.lan`, `stats.spencer.lan`) and `knowledge-search` (`knowledge.spencer.lan`, `rag.spencer.lan`) Traefik routers while preserving internal `ai`-network widget access for Homepage.
   - Disabled `api.debug` in [`traefik/traefik.yml`](traefik/traefik.yml) and added `172.16.0.0/12` to `crowdsec-bouncer.clientTrustedIPs` in [`traefik/dynamic.yml`](traefik/dynamic.yml).

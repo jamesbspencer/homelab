@@ -1,6 +1,6 @@
 services:
   traefik:
-    image: traefik:latest
+    image: traefik:${TRAEFIK_VERSION:-v3.8}
     container_name: traefik
     restart: unless-stopped
     ports:
@@ -18,11 +18,21 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     environment:
       - TRAEFIK_CERTIFICATESRESOLVERS_LETSENCRYPT_ACME_EMAIL=${ACME_EMAIL:-}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
     depends_on:
       - crowdsec
 
   crowdsec:
-    image: crowdsecurity/crowdsec:latest
+    image: crowdsecurity/crowdsec:${CROWDSEC_VERSION:-v1.8.3}
     container_name: crowdsec
     restart: unless-stopped
     environment:
@@ -35,6 +45,16 @@ services:
       - ./traefik/logs:/var/log/traefik:ro
     networks:
       - net1
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "cscli", "lapi", "status"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
 
   llama-server:
@@ -194,6 +214,12 @@ services:
     depends_on:
       valkey:
         condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1:8080/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   authentik-server:
     image: ghcr.io/goauthentik/server:${AUTHENTIK_VERSION:-2026.11.0}
@@ -268,7 +294,7 @@ services:
         condition: service_healthy
 
   dozzle:
-    image: amir20/dozzle:${DOZZLE_VERSION:-latest}
+    image: amir20/dozzle:${DOZZLE_VERSION:-v11.6}
     container_name: dozzle
     restart: unless-stopped
     volumes:
@@ -573,8 +599,8 @@ services:
     container_name: knowledge-search
     restart: unless-stopped
     environment:
-      - DATABASE_URL=postgresql://${PGVECTOR_USER:-postgres}:${PGVECTOR_PASSWORD}@pgvector:5432/${OPENWEBUI_KNOWLEDGE_POSTGRES_DB:-openwebui_knowledge}
-      - CORE_DATABASE_URL=postgresql://${PGVECTOR_USER:-postgres}:${PGVECTOR_PASSWORD}@pgvector:5432/${OPENWEBUI_POSTGRES_DB:-openwebui}
+      - DATABASE_URL=postgresql://${KNOWLEDGE_RO_POSTGRES_USER:-knowledge_ro}:${KNOWLEDGE_RO_POSTGRES_PASSWORD}@pgvector:5432/${OPENWEBUI_KNOWLEDGE_POSTGRES_DB:-openwebui_knowledge}
+      - CORE_DATABASE_URL=postgresql://${KNOWLEDGE_RO_POSTGRES_USER:-knowledge_ro}:${KNOWLEDGE_RO_POSTGRES_PASSWORD}@pgvector:5432/${OPENWEBUI_POSTGRES_DB:-openwebui}
       - LLAMA_EMBED_URL=http://llama-embed:8081/v1/embeddings
       - LLAMA_EMBED_API_KEY=${LLAMA_EMBED_API_KEY:-llama-local}
       - LLAMA_EMBED_MODEL=nomic-embed-text
@@ -619,6 +645,10 @@ services:
     networks:
       - ai
     command: rabbitmq-server
+    deploy:
+      resources:
+        limits:
+          memory: 1G
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
       interval: 5s
@@ -638,6 +668,12 @@ services:
       - ./nuq-postgres:/var/lib/postgresql/data
     networks:
       - ai
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   playwright-service:
     image: ghcr.io/firecrawl/playwright-service:latest
@@ -648,6 +684,16 @@ services:
       MAX_CONCURRENT_PAGES: ${CRAWL_CONCURRENT_REQUESTS:-10}
     networks:
       - ai
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000').then(()=>process.exit(0)).catch(()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
 
   firecrawl:
     image: ghcr.io/firecrawl/firecrawl:latest
@@ -657,6 +703,16 @@ services:
     networks:
       - ai
       - redis
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:3002/ >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
     environment:
       HOST: "0.0.0.0"
       PORT: 3002
@@ -688,7 +744,7 @@ services:
         condition: service_healthy
 
   gitea:
-    image: gitea/gitea:${GITEA_VERSION:-latest}
+    image: gitea/gitea:${GITEA_VERSION:-28.4}
     container_name: gitea
     restart: unless-stopped
     environment:
@@ -789,7 +845,7 @@ services:
       - "traefik.http.services.homepage-svc.loadbalancer.server.port=3000"
 
   openbao:
-    image: openbao/openbao:${OPENBAO_VERSION:-latest}
+    image: openbao/openbao:${OPENBAO_VERSION:-2.7}
     container_name: openbao
     restart: unless-stopped
     user: root
@@ -870,9 +926,13 @@ services:
       start_period: 10s
 
   paperless:
-    image: ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_VERSION:-latest}
+    image: ghcr.io/paperless-ngx/paperless-ngx:${PAPERLESS_VERSION:-3.6}
     container_name: paperless
     restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          memory: 4G
     depends_on:
       pgvector:
         condition: service_healthy
