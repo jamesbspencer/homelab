@@ -95,7 +95,7 @@ Open Terminal includes the **OpenBao CLI** (`bao`), providing direct secret mana
 Open Terminal provides official command-line tooling for both cloud (GitHub) and self-hosted (Gitea) version control platforms:
 
 ### 1. GitHub CLI (`gh`)
-* **Installed Version**: Official upstream release (`v2.103.3`+) installed at `/usr/bin/gh`.
+* **Installed Version**: Official upstream release (`v2.107.0`+) installed at `/usr/bin/gh`.
 * **Features**: PR management, repository operations, issue tracking, and GitHub Actions orchestration.
 * **Shell Autocompletion**: Installed natively via package in `/usr/share/bash-completion/completions/gh`.
 * **Authentication**: Run `gh auth login` or export `GITHUB_TOKEN` / `GH_TOKEN`.

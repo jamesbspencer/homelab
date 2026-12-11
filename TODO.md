@@ -7,7 +7,7 @@ This file tracks upcoming features, architectural improvements, and exploration 
 ## 🎯 Active Initiatives & Roadmap
 
 ### 1. 💾 Automated Backup & Disaster Recovery Pipeline
-- [ ] **Automated `pgvector` Backups**: Implement a lightweight backup sidecar or scheduled maintenance script executing transactional dumps (`pg_dumpall` or per-database `pg_dump`: `openwebui`, `openwebui_knowledge`, `authentik`, `gitea`) with retention rotation (e.g., 7 daily, 4 weekly).
+- [x] **Automated `pgvector` Backups**: Implemented [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) executing daily (`0 2 * * *`) transactional dumps (`pg_dumpall --globals-only` + per-database `pg_dump`: `authentik`, `gitea`, `openwebui`, `openwebui_knowledge`, `paperless`) and critical service state archives with 7 daily / 4 weekly retention rotation.
 - [ ] **Encrypted State Archiving**: Snapshot critical runtime volumes (`./authentik/media`, `./traefik/certs`, `./pgvector/data`, `./omniroute/data`) using encrypted backup utilities (e.g., Restic or Borg).
 - [ ] **Local NAS Replication**: Configure automated synchronization of encrypted snapshots and database dumps to the local NAS (via NFS/SMB mount or SSH/rsync) with retention cleanup.
 - [ ] **Restore & Recovery Runbook**: Document step-by-step restoration procedures in `docs/` and verify point-in-time recovery for database and certificate state.
@@ -15,7 +15,7 @@ This file tracks upcoming features, architectural improvements, and exploration 
 ---
 
 ### 2. 📲 Self-Hosted Push Notifications & System Alerts (ntfy)
-- [ ] **Backup Event Dispatch**: Wire automated backup and NAS replication events to dispatch alerts to ntfy upon pipeline deployment.
+- [x] **Backup Event Dispatch**: Wired automated daily backups in [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) to dispatch completion and failure alerts via [`scripts/notify.sh`](scripts/notify.sh) to the `ntfy` `backups` topic.
 
 ---
 
@@ -34,7 +34,7 @@ This file tracks upcoming features, architectural improvements, and exploration 
 - [x] **Decommission Hermes Agent Container**: Stopped and removed `nousresearch/hermes-agent:latest` container from `docker-compose.yaml`, freeing host ports `9119`, `8642`, `8765`, and eliminating the `/var/run/docker.sock` privilege exposure.
 - [x] **Cron & Task Migration**: Migrated `pgvector-maintenance.sh` from Hermes internal scheduler to host crontab (`0 3 * * 0 /data/homelab/scripts/pgvector-maintenance.sh`), verified dry-run and ntfy notifications.
 - [x] **Data Archival & Storage Reclamation**: Created timestamped compressed archive `archives/hermes-backup-20261107.tar.gz`, pruned untracked runtime cruft (`state.db`, caches, lockfiles), and deleted local Docker execution sandbox images (`hermes-terminal:latest`).
-- [x] **Ingress, SSO & Homepage Clean-up**: Unregistered Traefik routers (`hermes.jamesspencer.me`, `hermes-api.spencer.lan`, `mcp.spencer.lan`), decommissioned Authentik OIDC integration, and removed tiles from Homepage.
+- [x] **Ingress, SSO & Homepage Clean-up**: Unregistered Traefik routers (`${HERMES_PUBLIC_DOMAIN}`, `hermes-api.spencer.lan`, `mcp.spencer.lan`), decommissioned Authentik OIDC integration, and removed tiles from Homepage.
 - [x] **Documentation & Architecture Synchronization**: Archived `docs/hermes.md` to `docs/archive/hermes.md`, moved `hermes-terminal-image/` to `docs/archive/hermes-terminal-image/`, and updated `README.md`, `AGENTS.md`, and service guides.
 
 ---
@@ -127,4 +127,4 @@ This file tracks upcoming features, architectural improvements, and exploration 
 - [x] **Traefik Ingress & Native Authentication**: Configured routing on `paperless.spencer.lan` and `docs.spencer.lan` with native Paperless-ngx Django authentication and API tokens (no Authentik proxy auth).
 - [x] **Ecosystem Integrations & Documentation**: Implemented post-consumption ntfy push alert hook (`scripts/post-consume-ntfy.sh`), Homepage service tile, and comprehensive service guide in [`docs/paperless.md`](file:///data/homelab/docs/paperless.md).
 - [x] **Brother Hardware Scanner Ingestion (`brscan-skey`)**: Deployed `devzwf/brscan-skey:latest` with `network_mode: host` to ingest scans directly from physical Brother DCP-L2550DW multifunction printer via UDP button events (port 54925) into `./paperless/consume` with atomic writes.
-- [x] **Public WAN Ingress & Let's Encrypt TLS**: Exposed Paperless on `https://docs.jamesspencer.me` with automated Let's Encrypt HTTP-01 challenge, configured Django allowed hosts and trusted CSRF origins, and created public Porkbun CNAME record.
+- [x] **Public WAN Ingress & Let's Encrypt TLS**: Exposed Paperless on `https://${PAPERLESS_PUBLIC_DOMAIN}` with automated Let's Encrypt HTTP-01 challenge, configured Django allowed hosts and trusted CSRF origins, and created public Porkbun CNAME record.

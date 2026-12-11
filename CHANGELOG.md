@@ -7,6 +7,30 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ---
 
+## [2026-12-11]
+
+### Added
+- **Automated Daily Backup Pipeline (`scripts/homelab-backup.sh`)**:
+  - Deployed [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) scheduled daily at `02:00` via host crontab, performing transactional `pgvector` dumps (`globals.sql.gz` + all active databases: `authentik`, `gitea`, `openwebui`, `openwebui_knowledge`, `paperless`) and archiving critical service state (`traefik`, `openbao`, `omniroute`, `authentik`, `gitea`, `paperless`, and workspace configs) with 7-daily / 4-weekly retention, optional `BACKUP_NAS_DEST` rsync hook, and `ntfy` completion/failure alerts.
+  - Added `backups/*` to [`.gitignore`](.gitignore) to enforce Zero-Leak compliance.
+- **Host & Container Log Rotation**:
+  - Configured global Docker `json-file` log rotation (`max-size: "10m"`, `max-file: "3"`) in `/etc/docker/daemon.json` (preserving the `nvidia` container runtime) to prevent runaway container logs from exhausting `/var`.
+  - Added `/etc/logrotate.d/traefik` (`daily`, `size 50M`, `rotate 7`, `copytruncate`, `compress`) to rotate `/data/homelab/traefik/logs/access.log`.
+
+### Changed
+- **Security Hardening**:
+  - Enabled `GITEA__service__ALLOW_ONLY_EXTERNAL_REGISTRATION=true` in [`docker-compose.yaml`](docker-compose.yaml) so WAN-exposed Gitea only permits account provisioning through Authentik OIDC.
+  - Added Authentik ForwardAuth (`authentik@file`) to the `glances` (`glances.spencer.lan`, `stats.spencer.lan`) and `knowledge-search` (`knowledge.spencer.lan`, `rag.spencer.lan`) Traefik routers while preserving internal `ai`-network widget access for Homepage.
+  - Disabled `api.debug` in [`traefik/traefik.yml`](traefik/traefik.yml) and added `172.16.0.0/12` to `crowdsec-bouncer.clientTrustedIPs` in [`traefik/dynamic.yml`](traefik/dynamic.yml).
+  - Sanitized hardcoded public domain fallbacks in [`docker-compose.yaml`](docker-compose.yaml), [`TODO.md`](TODO.md), and [`CHANGELOG.md`](CHANGELOG.md), and added blank defaults for optional `OPENROUTER_API_KEY`, `GROQ_API_KEY`, and `DEEPSEEK_API_KEY` to eliminate `docker compose config` warnings.
+- **Database & Host Maintenance**:
+  - Updated [`scripts/pgvector-maintenance.sh`](scripts/pgvector-maintenance.sh) to include the `paperless` database in weekly `VACUUM ANALYZE` runs and size summaries.
+  - Archived (`archives/infisical-final-backup-20261211.sql.gz`, `archives/agentvault-final-backup-20261211.sql.gz`) and dropped deprecated PostgreSQL databases (`infisical`, `agentvault`, `litellm`).
+  - Upgraded host Ubuntu 26.04 packages (kernel `7.0.0-48-generic`, NVIDIA `595.112.07`, NVIDIA Container Toolkit `1.20.2`, Docker CE `29.10.2`, Compose `v5.8.1`).
+  - Upgraded container fleet: Traefik `3.7.12 → 3.8.2` (`crowdsec-bouncer v1.8.4`, `geoblock v0.3.9`), Authentik `2026.8.1 → 2026.11.0`, Paperless-ngx `3.4.2 → 3.6.0`, Gitea `1.27.3 → 28.4.0`, Dozzle `v10.10.0 → v11.6.2`, OpenBao `2.7.2 → 2.7.3`, CrowdSec `1.8.1 → 1.8.3` (+ hub update), Valkey `9.1.1 → 9.2.2`, PostgreSQL `16.15 → 16.16`, `llama.cpp` `b12182 → 1.1.1-dev (b13186)`, `open-webui`, `omniroute`, `homepage`, `ntfy`, `searxng`, and rebuilt `open-terminal` with `gh v2.107.0` and `OpenBao v2.7.3`.
+
+---
+
 ## [2026-11-15]
 
 ### Added
@@ -34,7 +58,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
     - Persistent directories created at `/data/homelab/paperless/` (`consume`, `data`, `media`, `export`, `scripts`).
   - Implemented reverse proxy & native authentication:
     - Traefik ingress on `https://paperless.spencer.lan` and `https://docs.spencer.lan` with wildcard TLS.
-    - Public WAN ingress on `https://docs.jamesspencer.me` with automated Let's Encrypt TLS (HTTP-01 challenge), parameterized via `PAPERLESS_PUBLIC_DOMAIN`.
+    - Public WAN ingress on `https://${PAPERLESS_PUBLIC_DOMAIN}` with automated Let's Encrypt TLS (HTTP-01 challenge), parameterized via `PAPERLESS_PUBLIC_DOMAIN`.
     - Configured Django `PAPERLESS_ALLOWED_HOSTS` and `PAPERLESS_CSRF_TRUSTED_ORIGINS` to support simultaneous LAN and WAN access without CSRF or host header errors.
     - Native Paperless-ngx Django authentication and REST API tokens (no Authentik proxy auth), preserving direct access for web users and mobile scanner applications (Paperless Mobile, QuickScan).
   - Ecosystem integrations:

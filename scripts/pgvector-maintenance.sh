@@ -3,7 +3,7 @@
 # pgvector-maintenance.sh - Spencer's Homelab Database & Vector Maintenance Pipeline
 #
 # Automates:
-#   1. Reclaiming bloat and optimizing performance via VACUUM (ANALYZE) across active homelab databases (openwebui, authentik, gitea)
+#   1. Reclaiming bloat and optimizing performance via VACUUM (ANALYZE) across active homelab databases (openwebui, openwebui_knowledge, authentik, gitea, paperless)
 #   2. Optional archival & pruning of legacy LiteLLM spend logs if present
 #   3. Push notification summary delivery via ntfy
 #
@@ -154,6 +154,12 @@ if [ "$KNOWLEDGE_EXISTS" = "1" ]; then
 else
     KNOWLEDGE_SIZE_BEFORE="N/A"
 fi
+PAPERLESS_EXISTS=$(run_psql postgres -tAc "SELECT 1 FROM pg_database WHERE datname='paperless';" || echo "0")
+if [ "$PAPERLESS_EXISTS" = "1" ]; then
+    PAPERLESS_SIZE_BEFORE=$(run_psql_val paperless "SELECT pg_size_pretty(pg_database_size('paperless'));")
+else
+    PAPERLESS_SIZE_BEFORE="N/A"
+fi
 
 log "📊 Initial Database Sizes:"
 if [ "$LITELLM_EXISTS" = "1" ]; then
@@ -162,6 +168,9 @@ fi
 log "   • openwebui DB: ${OPENWEBUI_SIZE_BEFORE}"
 if [ "$KNOWLEDGE_EXISTS" = "1" ]; then
     log "   • openwebui_knowledge DB: ${KNOWLEDGE_SIZE_BEFORE}"
+fi
+if [ "$PAPERLESS_EXISTS" = "1" ]; then
+    log "   • paperless DB: ${PAPERLESS_SIZE_BEFORE}"
 fi
 
 # --- STEP 1: Legacy LiteLLM Spend Logs Archival & Pruning ---
@@ -202,7 +211,7 @@ fi
 if [ "$DO_VACUUM" = true ]; then
     log "\n🧽 Step 2: Reclaiming storage and updating statistics with VACUUM ANALYZE..."
     if [ "$DRY_RUN" = true ]; then
-        log "   [DRY-RUN] Would run VACUUM ANALYZE across openwebui, authentik, gitea$( [ "$LITELLM_EXISTS" = "1" ] && echo ", and litellm" )."
+        log "   [DRY-RUN] Would run VACUUM ANALYZE across openwebui, openwebui_knowledge, authentik, gitea, paperless$( [ "$LITELLM_EXISTS" = "1" ] && echo ", and litellm" )."
     else
         if [ "$LITELLM_EXISTS" = "1" ]; then
             log "   • Vacuuming litellm DB..."
@@ -224,6 +233,11 @@ if [ "$DO_VACUUM" = true ]; then
 
         log "   • Vacuuming gitea DB..."
         run_psql gitea -c "VACUUM ANALYZE;"
+
+        if [ "$PAPERLESS_EXISTS" = "1" ]; then
+            log "   • Vacuuming paperless DB..."
+            run_psql paperless -c "VACUUM ANALYZE;"
+        fi
         log "   ✓ Cluster vacuum and optimizer statistics refreshed."
     fi
 else
@@ -245,14 +259,19 @@ if [ "$KNOWLEDGE_EXISTS" = "1" ]; then
 else
     KNOWLEDGE_SUMMARY=""
 fi
+if [ "$PAPERLESS_EXISTS" = "1" ]; then
+    PAPERLESS_SIZE_AFTER=$(run_psql_val paperless "SELECT pg_size_pretty(pg_database_size('paperless'));")
+    PAPERLESS_SUMMARY="\n• paperless DB: ${PAPERLESS_SIZE_BEFORE} ➔ ${PAPERLESS_SIZE_AFTER}"
+else
+    PAPERLESS_SUMMARY=""
+fi
 
 END_TIME=$(date +%s)
 DURATION=$((END_TIME - START_TIME))
 
 SUMMARY_MSG="Database maintenance completed in ${DURATION}s.
-• Pruned: ${PRUNED_SPEND} LiteLLM spend logs
 ${LITELLM_SUMMARY}
-• openwebui DB: ${OPENWEBUI_SIZE_BEFORE} ➔ ${OPENWEBUI_SIZE_AFTER}${KNOWLEDGE_SUMMARY}"
+• openwebui DB: ${OPENWEBUI_SIZE_BEFORE} ➔ ${OPENWEBUI_SIZE_AFTER}${KNOWLEDGE_SUMMARY}${PAPERLESS_SUMMARY}"
 
 log "\n=================================================="
 log "🎉 Maintenance Run Complete!"

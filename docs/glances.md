@@ -70,6 +70,7 @@ graph TD
       - "traefik.http.routers.glances.rule=Host(`glances.spencer.lan`) || Host(`stats.spencer.lan`)"
       - "traefik.http.routers.glances.entrypoints=websecure"
       - "traefik.http.routers.glances.tls=true"
+      - "traefik.http.routers.glances.middlewares=authentik@file"
       - "traefik.http.routers.glances.service=glances-svc"
       - "traefik.http.services.glances-svc.loadbalancer.server.port=61208"
 ```

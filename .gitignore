@@ -25,6 +25,7 @@ pgvector/archives/*
 
 # System & Service Archives
 archives/*
+backups/*
 *.tar.gz
 
 # Llama.cpp models and runtime caches

@@ -196,7 +196,7 @@ services:
         condition: service_started
 
   authentik-server:
-    image: ghcr.io/goauthentik/server:${AUTHENTIK_VERSION:-2026.8.1}
+    image: ghcr.io/goauthentik/server:${AUTHENTIK_VERSION:-2026.11.0}
     container_name: authentik-server
     restart: unless-stopped
     command: server
@@ -239,7 +239,7 @@ services:
       - "traefik.http.services.authentik.loadbalancer.server.port=9000"
 
   authentik-worker:
-    image: ghcr.io/goauthentik/server:${AUTHENTIK_VERSION:-2026.8.1}
+    image: ghcr.io/goauthentik/server:${AUTHENTIK_VERSION:-2026.11.0}
     container_name: authentik-worker
     restart: unless-stopped
     command: worker
@@ -328,6 +328,7 @@ services:
       - "traefik.http.routers.glances.rule=Host(`glances.spencer.lan`) || Host(`stats.spencer.lan`)"
       - "traefik.http.routers.glances.entrypoints=websecure"
       - "traefik.http.routers.glances.tls=true"
+      - "traefik.http.routers.glances.middlewares=authentik@file"
       - "traefik.http.routers.glances.service=glances-svc"
       - "traefik.http.services.glances-svc.loadbalancer.server.port=61208"
 
@@ -404,9 +405,9 @@ services:
       - REDIS_URL=redis://valkey:6379
       - OMNIROUTE_MEMORY_MB=1024
       - REQUIRE_API_KEY=true
-      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
-      - GROQ_API_KEY=${GROQ_API_KEY}
-      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY}
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY:-}
+      - GROQ_API_KEY=${GROQ_API_KEY:-}
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:-}
       - MOMOE_API_KEY=${MOMOE_API_KEY:-momoe-local}
     depends_on:
       valkey:
@@ -531,7 +532,7 @@ services:
         OPENBAO_VERSION: ${OPENBAO_VERSION:-latest}
         GITEA_CLI_VERSION: ${GITEA_CLI_VERSION:-0.1.0}
         TEA_VERSION: ${TEA_VERSION:-0.16.0}
-        GH_CLI_VERSION: ${GH_CLI_VERSION:-2.103.3}
+        GH_CLI_VERSION: ${GH_CLI_VERSION:-2.107.0}
     image: homelab/open-terminal:${OPEN_TERMINAL_VERSION:-latest}
     container_name: open-terminal
     restart: unless-stopped
@@ -606,6 +607,7 @@ services:
       - "traefik.http.routers.knowledge-search.rule=Host(`knowledge.spencer.lan`) || Host(`rag.spencer.lan`)"
       - "traefik.http.routers.knowledge-search.entrypoints=websecure"
       - "traefik.http.routers.knowledge-search.tls=true"
+      - "traefik.http.routers.knowledge-search.middlewares=authentik@file"
       - "traefik.http.routers.knowledge-search.service=knowledge-search-svc"
       # Load balancer service
       - "traefik.http.services.knowledge-search-svc.loadbalancer.server.port=8000"
@@ -705,6 +707,7 @@ services:
       - GITEA__server__SSH_PORT=2222
       - GITEA__server__SSH_LISTEN_PORT=22
       - GITEA__service__DISABLE_REGISTRATION=false
+      - GITEA__service__ALLOW_ONLY_EXTERNAL_REGISTRATION=true
       - GITEA__cache__ADAPTER=redis
       - GITEA__cache__HOST=redis://valkey:6379/1?idle_timeout=180
       - GITEA__session__PROVIDER=redis
@@ -893,8 +896,8 @@ services:
       USERMAP_UID: ${PUID:-1000}
       USERMAP_GID: ${PGID:-1000}
       PAPERLESS_URL: https://${PAPERLESS_DOMAIN:-paperless.spencer.lan}
-      PAPERLESS_ALLOWED_HOSTS: paperless.spencer.lan,docs.spencer.lan,${PAPERLESS_PUBLIC_DOMAIN:-docs.jamesspencer.me},paperless,localhost,127.0.0.1
-      PAPERLESS_CSRF_TRUSTED_ORIGINS: https://paperless.spencer.lan,https://docs.spencer.lan,https://${PAPERLESS_PUBLIC_DOMAIN:-docs.jamesspencer.me}
+      PAPERLESS_ALLOWED_HOSTS: paperless.spencer.lan,docs.spencer.lan,${PAPERLESS_PUBLIC_DOMAIN:-paperless.spencer.lan},paperless,localhost,127.0.0.1
+      PAPERLESS_CSRF_TRUSTED_ORIGINS: https://paperless.spencer.lan,https://docs.spencer.lan,https://${PAPERLESS_PUBLIC_DOMAIN:-paperless.spencer.lan}
       PAPERLESS_SECRET_KEY: ${PAPERLESS_SECRET_KEY}
       PAPERLESS_TIME_ZONE: ${TIMEZONE:-America/New_York}
       PAPERLESS_OCR_LANGUAGE: ${PAPERLESS_OCR_LANGUAGE:-eng}

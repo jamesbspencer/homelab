@@ -13,8 +13,8 @@ Traefik acts as the centralized edge router, SSL termination gateway, and revers
 * **Bound Host Ports**: `80:80` (HTTP), `443:443` (HTTPS)
 * **Web UI / Dashboard**: `https://traefik.spencer.lan`
 * **Plugins**:
-  * `github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin` (`v1.4.1`): Local API threat decision caching and ban enforcement.
-  * `github.com/PascalMinder/geoblock` (`v0.3.8`): Inbound geographic filtering (US only allowlist with local RFC 1918 bypass).
+  * `github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin` (`v1.8.4`): Local API threat decision caching and ban enforcement.
+  * `github.com/PascalMinder/geoblock` (`v0.3.9`): Inbound geographic filtering (US only allowlist with local RFC 1918 bypass).
 * **Logging**: Structured JSON access logs written directly to `/var/log/traefik/access.log`.
 
 ```mermaid
@@ -61,8 +61,8 @@ Configures global entrypoints, API/Dashboard enablement, access logging, plugin 
   * `filePath: /var/log/traefik/access.log`
   * `format: json`
 * **Experimental Plugins**:
-  * `crowdsec-bouncer`: `github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin` (`v1.4.1`).
-  * `geoblock`: `github.com/PascalMinder/geoblock` (`v0.3.8`).
+  * `crowdsec-bouncer`: `github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin` (`v1.8.4`).
+  * `geoblock`: `github.com/PascalMinder/geoblock` (`v0.3.9`).
 * **Providers**:
   * `docker`: Watches Docker socket for container labels (`exposedByDefault: false`, network `net1`).
   * `file`: Dynamically watches `traefik/dynamic.yml` (`watch: true`).
