@@ -10,6 +10,10 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ## [2026-12-11]
 
 ### Added
+- **Unified Observability Stack (`prometheus`, `grafana`, `node-exporter`, `nvidia-gpu-exporter`)**:
+  - Deployed `prometheus` (`v3.17.0`, 30d / 2 GB TSDB), `grafana` (`13.4.0`), `node-exporter` (`v1.13.1`), and `nvidia-gpu-exporter` (`2.2.0`) on a dedicated `monitoring` bridge network.
+  - Enabled Prometheus metrics in [`traefik/traefik.yml`](traefik/traefik.yml) and configured [`prometheus/prometheus.yml`](prometheus/prometheus.yml) to scrape `prometheus`, `node-exporter`, `nvidia-gpu-exporter`, Traefik (`:8080/metrics`), and CrowdSec (`:6060/metrics`).
+  - Configured Grafana (`https://grafana.spencer.lan`, `https://metrics.spencer.lan`) behind Authentik ForwardAuth SSO (`GF_AUTH_PROXY_ENABLED=true`) with auto-provisioned Prometheus datasource, pre-built `Homelab Overview` dashboard, Homepage service tile, and documentation in [`docs/monitoring.md`](docs/monitoring.md).
 - **Automated Daily Backup Pipeline & Synology NAS Replication (`scripts/homelab-backup.sh`)**:
   - Deployed [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) scheduled daily at `02:00` via host crontab, performing transactional `pgvector` dumps (`globals.sql.gz` + all active databases: `authentik`, `gitea`, `openwebui`, `openwebui_knowledge`, `paperless`) and archiving critical service state (`traefik`, `openbao`, `omniroute`, `authentik`, `gitea`, `paperless`, and workspace configs) with 7-daily / 4-weekly retention and `ntfy` completion/failure alerts.
   - Configured on-demand SMB/CIFS `systemd.automount` (`/mnt/nas-backups` → `//nas.spencer.lan/share1`, `idle-timeout=60`, `nofail`, root-only `0600` `/etc/nas-backup.creds`) and automated `rsync` mirroring via `BACKUP_NAS_DEST=/mnt/nas-backups/homelab-backups`.

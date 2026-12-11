@@ -28,6 +28,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Paperless-ngx** | Document Management, OCR, AI & Hardware Scanner Ingestion | `paperless.spencer.lan`, `docs.spencer.lan` (:8000), `${PAPERLESS_PUBLIC_DOMAIN}`, `brscan-skey` | [Paperless Guide](paperless.md) |
 | **Homepage** | Unified Homelab Dashboard & Service Directory | `home.spencer.lan`, `homepage.spencer.lan` (:3000) | [Homepage Guide](homepage.md) |
 | **Glances** | Hardware Telemetry & GPU Performance Monitor | `glances.spencer.lan`, `stats.spencer.lan` (:61208) | [Glances Guide](glances.md) |
+| **Prometheus & Grafana** | Historical Metrics TSDB, GPU/Host Exporters & Unified Dashboards | `grafana.spencer.lan`, `metrics.spencer.lan` (:3000), internal `:9090` | [Monitoring Guide](monitoring.md) |
 | **Backup & Recovery** | Automated Daily Backups, Synology NAS Replication & Restore Runbook | Host cron `02:00`, `/mnt/nas-backups/homelab-backups` | [Backup & Restore Runbook](backup-restore.md) |
 | *Retired Services* | *Archived Services Stack* | *Retired (ollama, momoe, litellm, hindsight, memlord, hermes, legacy chat, database, agent vault, infisical)* | [Ollama](archive/ollama.md), [MoMoE](archive/momoe.md), [LiteLLM](archive/litellm.md), [Hindsight](archive/hindsight.md), [Memlord](archive/memlord.md), [Hermes Agent](archive/hermes.md), [Hermes Sandbox](archive/hermes-terminal-image/README.md), [Legacy Stack](archive/open-webui-legacy-stack.md), [Agent Vault](archive/agent-vault.md), [Infisical](archive/infisical.md) |
 

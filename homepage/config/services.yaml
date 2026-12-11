@@ -137,6 +137,12 @@
           version: 4
           metric: cpu
           refreshInterval: 5000
+    - Grafana Telemetry:
+        icon: grafana.png
+        href: https://grafana.spencer.lan
+        description: "Unified Prometheus & NVIDIA GPU Dashboards"
+        server: local-docker
+        container: grafana
 
 - Data & Storage:
     - pgvector Database:

@@ -42,9 +42,9 @@ This file tracks upcoming features, architectural improvements, and exploration 
 
 ### 5. 📈 NVIDIA GPU & System Telemetry
 - [x] **Glances GPU Telemetry & Homepage Widget**: Deployed `glances` container (`ubuntu-latest-full`) with full NVIDIA GPU passthrough on `ai` and `net1` networks, exposing live RTX 3060 load, VRAM, and temperature directly on Homepage (`https://home.spencer.lan`) via `gpu:nvidia0`.
-- [ ] **NVIDIA GPU Exporter**: Deploy `dcgm-exporter` or `nvidia-gpu-exporter` with GPU pass-through to monitor vRAM allocation, tensor core utilization, temperatures, and power draw during Ollama inference.
-- [ ] **Service Metrics Ingestion**: Scrape Prometheus metrics from Traefik (`:8080/metrics`), OmniRoute, and CrowdSec Local API.
-- [ ] **Unified Homelab Grafana Dashboard**: Create a single-pane dashboard displaying real-time LLM tokens/sec throughput, cache hit ratios in Valkey, active Traefik connections, and agent memory usage.
+- [x] **NVIDIA GPU & Host Exporters**: Deployed `nvidia-gpu-exporter` (`2.2.0`) and `node-exporter` (`v1.13.1`) on the dedicated `monitoring` network exposing RTX 3060 VRAM, utilization, thermals, power draw, and host CPU/RAM/disk metrics.
+- [x] **Service Metrics Ingestion**: Deployed `prometheus` (`v3.17.0`, 30d/2GB TSDB) scraping `node-exporter`, `nvidia-gpu-exporter`, Traefik (`:8080/metrics`), and CrowdSec (`:6060/metrics`).
+- [x] **Unified Homelab Grafana Dashboard**: Deployed `grafana` (`13.4.0`) at `https://grafana.spencer.lan` behind Authentik ForwardAuth SSO with auto-provisioned Prometheus datasource and unified `Homelab Overview` dashboard, plus Homepage tile.
 
 ---
 
