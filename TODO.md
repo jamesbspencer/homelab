@@ -16,6 +16,7 @@ This file tracks upcoming features, architectural improvements, and exploration 
 
 ### 2. 📲 Self-Hosted Push Notifications & System Alerts (ntfy)
 - [x] **Backup Event Dispatch**: Wired automated daily backups in [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) to dispatch completion and failure alerts via [`scripts/notify.sh`](scripts/notify.sh) to the `ntfy` `backups` topic.
+- [x] **Proactive Health Watchdog**: Deployed [`scripts/homelab-watchdog.sh`](scripts/homelab-watchdog.sh) (`*/15 * * * *`) with stateful deduplication and recovery alerts to `ntfy` (`alerts` topic) for disk thresholds (80%/90%), exited/unhealthy/OOM containers, OpenBao seal state, `brscan-skey` FD leaks, and GPU thermals.
 
 ---
 
