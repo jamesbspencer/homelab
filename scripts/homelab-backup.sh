@@ -24,6 +24,22 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 HOMELAB_DIR="${HOMELAB_DIR:-/data/homelab}"
+
+# Load optional BACKUP_* overrides from .env if present
+if [ -f "${HOMELAB_DIR}/.env" ]; then
+    while IFS='=' read -r key val; do
+        case "$key" in
+            BACKUP_NAS_DEST|BACKUP_ROOT|KEEP_DAILY|KEEP_WEEKLY|NTFY_TOPIC)
+                val="${val%\"}"
+                val="${val#\"}"
+                val="${val%\'}"
+                val="${val#\'}"
+                [ -z "${!key:-}" ] && export "$key=$val"
+                ;;
+        esac
+    done < <(grep -E '^BACKUP_|^KEEP_|^NTFY_TOPIC=' "${HOMELAB_DIR}/.env" 2>/dev/null || true)
+fi
+
 BACKUP_ROOT="${BACKUP_ROOT:-${HOMELAB_DIR}/backups}"
 PG_CONTAINER="${PGVECTOR_CONTAINER:-pgvector}"
 PG_USER="${PGVECTOR_USER:-postgres}"
@@ -152,8 +168,10 @@ find "${BACKUP_ROOT}/weekly" -mindepth 1 -maxdepth 1 -type d | sort -r | tail -n
 NAS_STATUS="local only (set BACKUP_NAS_DEST to enable NAS sync)"
 if [ -n "$BACKUP_NAS_DEST" ]; then
     log "Step 5: Replicating backups to ${BACKUP_NAS_DEST}..."
-    rsync -a --delete "${BACKUP_ROOT}/" "${BACKUP_NAS_DEST}/"
-    NAS_STATUS="synced to ${BACKUP_NAS_DEST}"
+    mkdir -p "$BACKUP_NAS_DEST"
+    rsync -rltD --delete --no-perms --no-owner --no-group --exclude='backup.log' "${BACKUP_ROOT}/" "${BACKUP_NAS_DEST}/"
+    NAS_AVAIL=$(df -h "$BACKUP_NAS_DEST" 2>/dev/null | awk 'NR==2 {print $4}')
+    NAS_STATUS="synced to ${BACKUP_NAS_DEST} (${NAS_AVAIL:-?} free)"
 fi
 
 SNAPSHOT_SIZE=$(du -sh "$SNAPSHOT_DIR" | awk '{print $1}')

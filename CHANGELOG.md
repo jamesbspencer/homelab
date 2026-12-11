@@ -10,9 +10,10 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ## [2026-12-11]
 
 ### Added
-- **Automated Daily Backup Pipeline (`scripts/homelab-backup.sh`)**:
-  - Deployed [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) scheduled daily at `02:00` via host crontab, performing transactional `pgvector` dumps (`globals.sql.gz` + all active databases: `authentik`, `gitea`, `openwebui`, `openwebui_knowledge`, `paperless`) and archiving critical service state (`traefik`, `openbao`, `omniroute`, `authentik`, `gitea`, `paperless`, and workspace configs) with 7-daily / 4-weekly retention, optional `BACKUP_NAS_DEST` rsync hook, and `ntfy` completion/failure alerts.
-  - Added `backups/*` to [`.gitignore`](.gitignore) to enforce Zero-Leak compliance.
+- **Automated Daily Backup Pipeline & Synology NAS Replication (`scripts/homelab-backup.sh`)**:
+  - Deployed [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) scheduled daily at `02:00` via host crontab, performing transactional `pgvector` dumps (`globals.sql.gz` + all active databases: `authentik`, `gitea`, `openwebui`, `openwebui_knowledge`, `paperless`) and archiving critical service state (`traefik`, `openbao`, `omniroute`, `authentik`, `gitea`, `paperless`, and workspace configs) with 7-daily / 4-weekly retention and `ntfy` completion/failure alerts.
+  - Configured on-demand SMB/CIFS `systemd.automount` (`/mnt/nas-backups` → `//nas.spencer.lan/share1`, `idle-timeout=60`, `nofail`, root-only `0600` `/etc/nas-backup.creds`) and automated `rsync` mirroring via `BACKUP_NAS_DEST=/mnt/nas-backups/homelab-backups`.
+  - Authored Disaster Recovery & Restore Runbook in [`docs/backup-restore.md`](docs/backup-restore.md) and added `backups/*` to [`.gitignore`](.gitignore) to enforce Zero-Leak compliance.
 - **Host & Container Log Rotation**:
   - Configured global Docker `json-file` log rotation (`max-size: "10m"`, `max-file: "3"`) in `/etc/docker/daemon.json` (preserving the `nvidia` container runtime) to prevent runaway container logs from exhausting `/var`.
   - Added `/etc/logrotate.d/traefik` (`daily`, `size 50M`, `rotate 7`, `copytruncate`, `compress`) to rotate `/data/homelab/traefik/logs/access.log`.

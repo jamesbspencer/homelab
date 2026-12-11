@@ -9,8 +9,8 @@ This file tracks upcoming features, architectural improvements, and exploration 
 ### 1. 💾 Automated Backup & Disaster Recovery Pipeline
 - [x] **Automated `pgvector` Backups**: Implemented [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) executing daily (`0 2 * * *`) transactional dumps (`pg_dumpall --globals-only` + per-database `pg_dump`: `authentik`, `gitea`, `openwebui`, `openwebui_knowledge`, `paperless`) and critical service state archives with 7 daily / 4 weekly retention rotation.
 - [ ] **Encrypted State Archiving**: Snapshot critical runtime volumes (`./authentik/media`, `./traefik/certs`, `./pgvector/data`, `./omniroute/data`) using encrypted backup utilities (e.g., Restic or Borg).
-- [ ] **Local NAS Replication**: Configure automated synchronization of encrypted snapshots and database dumps to the local NAS (via NFS/SMB mount or SSH/rsync) with retention cleanup.
-- [ ] **Restore & Recovery Runbook**: Document step-by-step restoration procedures in `docs/` and verify point-in-time recovery for database and certificate state.
+- [x] **Local NAS Replication**: Configured on-demand SMB/CIFS systemd automount (`/mnt/nas-backups` → `//nas.spencer.lan/share1`) with root-only credentials (`/etc/nas-backup.creds`) and automated `rsync` mirroring in [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh) (`BACKUP_NAS_DEST=/mnt/nas-backups/homelab-backups`).
+- [x] **Restore & Recovery Runbook**: Documented step-by-step restoration procedures for PostgreSQL databases, Traefik TLS/ACME, OpenBao Raft, OmniRoute, Gitea, Paperless, and full bare-metal recovery in [`docs/backup-restore.md`](docs/backup-restore.md).
 
 ---
 
