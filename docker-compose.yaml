@@ -444,8 +444,11 @@ services:
       - RAG_OPENAI_API_KEY=${LLAMA_EMBED_API_KEY:-llama-local}
       - RAG_EMBEDDING_MODEL=nomic-embed-text
 
-      # Conversational Memory
+      # Conversational Memory & Context Compaction (tuned for 64k local llama-server context)
       - ENABLE_MEMORIES=True
+      - ENABLE_CONTEXT_COMPACTION=True
+      - CONTEXT_COMPACTION_TOKEN_THRESHOLD=48000
+      - CONTEXT_COMPACTION_RETENTION_PERCENTAGE=40
 
       # Search Engine & Web Loader Grounding (Firecrawl & SearXNG)
       - ENABLE_RAG_WEB_SEARCH=True
