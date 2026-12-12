@@ -27,7 +27,8 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ### Changed
 - **Open WebUI Context Compaction & Async Tools**:
   - Enabled Open WebUI native context compaction in [`docker-compose.yaml`](docker-compose.yaml) (`ENABLE_CONTEXT_COMPACTION=True`, `CONTEXT_COMPACTION_TOKEN_THRESHOLD=48000`, `CONTEXT_COMPACTION_RETENTION_PERCENTAGE=40`) tuned for the 64k local `llama-server` context window.
-  - Updated custom Open WebUI tools (`openbao_client`, `openwrt_client`, `ubuntu_ssh_client`) to `async def` methods for `v0.14.0+` compatibility.
+  - Authored native async OpenBao KV v2 tool [`scripts/openwebui-tools/openbao_vault.py`](scripts/openwebui-tools/openbao_vault.py) (`userpass` auth, `X-Vault-Namespace` header support, automatic `403` token refresh, and 6 KV v2/health functions) and installed it in Open WebUI with Fernet-encrypted Valves.
+  - Updated existing custom Open WebUI tools (`openbao_client`, `openwrt_client`, `ubuntu_ssh_client`) to `async def` methods for `v0.14.0+` compatibility.
 - **Security & Compose Hardening**:
   - Provisioned least-privilege read-only PostgreSQL role `knowledge_ro` (with `SELECT` + default privileges on `openwebui_knowledge` and `openwebui`) for `knowledge-search` instead of superuser `postgres`, and dropped orphaned legacy roles (`agentvault`, `infisical`, `litellm`).
   - Pinned core service default tags in [`docker-compose.yaml`](docker-compose.yaml) (`traefik:v3.8`, `crowdsec:v1.8.3`, `dozzle:v11.6`, `openbao:2.7`, `gitea:28.4`, `paperless-ngx:3.6`), enabled `ping: {}` in [`traefik/traefik.yml`](traefik/traefik.yml), and added missing `healthcheck` and memory `limits` blocks across `traefik`, `crowdsec`, `searxng`, `nuq-postgres`, `playwright-service`, `firecrawl`, `rabbitmq`, and `paperless`.
