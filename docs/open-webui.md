@@ -91,6 +91,11 @@ OPENWEBUI_POSTGRES_PASSWORD=<secure-password>
 # Open Terminal Integration
 OPEN_TERMINAL_VERSION=latest
 OPEN_TERMINAL_API_KEY=<secure-terminal-api-key>
+
+# Google Drive Attachment Picker (Google Picker API)
+ENABLE_GOOGLE_DRIVE_INTEGRATION=True
+GOOGLE_DRIVE_CLIENT_ID=<oauth-client-id>.apps.googleusercontent.com
+GOOGLE_DRIVE_API_KEY=<google-picker-api-key>
 ```
 
 ---

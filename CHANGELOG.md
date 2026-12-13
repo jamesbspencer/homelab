@@ -7,6 +7,14 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ---
 
+## [2026-12-13]
+
+### Added
+- **Open WebUI Google Drive Attachment Picker**:
+  - Enabled native Google Picker API integration in [`docker-compose.yaml`](docker-compose.yaml) (`ENABLE_GOOGLE_DRIVE_INTEGRATION`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_API_KEY`) with placeholder templates in [`.env.example`](.env.example) and documentation in [`docs/open-webui.md`](docs/open-webui.md).
+
+---
+
 ## [2026-12-11]
 
 ### Added
