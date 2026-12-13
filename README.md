@@ -13,6 +13,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Traefik** | Reverse proxy, SSL, Geoblock (US Only) & edge router | `:80`, `:443` (`https://traefik.spencer.lan`) | [Traefik Guide](docs/traefik.md) |
 | **CrowdSec** | Intrusion detection & Traefik Bouncer plugin | `:8080` (Internal `net1` network) | [CrowdSec Guide](docs/crowdsec.md) |
 | **Open WebUI** | Multi-model generative AI chat & memory client (Fernet valve encryption at rest) | `https://chat.spencer.lan` / `https://ai.spencer.lan` (:8080) | [Open WebUI Guide](docs/open-webui.md) |
+| **Knowledge Base Sync (`oikb`)** | Incremental SHA-256 Knowledge Base sync daemon (Gitea + local docs) & OpenAPI tool server | `http://oikb:8080` (Internal `ai` & `monitoring` networks) | [oikb Guide](docs/oikb.md) |
 | **Open Terminal** | Sandboxed remote shell & agent execution substrate (OpenBao, GitHub & Gitea CLIs pre-installed) | `:8000` (Internal `ai` network) | [Open Terminal Guide](docs/open-terminal.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
@@ -26,7 +27,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **ntfy** | Push notification gateway & system alerts | `https://push.spencer.lan` / `https://ntfy.spencer.lan` | [ntfy Guide](docs/ntfy.md) |
 | **OpenBao** | Identity-based secrets & encryption management | `https://vault.spencer.lan` / `https://openbao.spencer.lan` (:8200) | [OpenBao Guide](docs/openbao.md) |
 | **Gitea** | Self-hosted Git platform & issue tracker | `https://git.spencer.lan` / `https://gitea.spencer.lan`, `:2222` (SSH) | [Gitea Guide](docs/gitea.md) |
-| **Paperless-ngx** | Document management, OCR, native AI & Brother scanner ingestion | `https://paperless.spencer.lan` (:8000), `https://docs.jamesspencer.me` | [Paperless Guide](docs/paperless.md) |
+| **Paperless-ngx** | Document management, OCR, native AI & Brother scanner ingestion | `https://paperless.spencer.lan` (:8000), `${PAPERLESS_PUBLIC_DOMAIN}` | [Paperless Guide](docs/paperless.md) |
 | **Homepage** | Centralized dashboard & service health monitor | `https://home.spencer.lan` / `https://homepage.spencer.lan` | [Homepage Guide](docs/homepage.md) |
 | **Glances** | Hardware telemetry & NVIDIA GPU performance monitor | `https://glances.spencer.lan` / `https://stats.spencer.lan` (:61208) | [Glances Guide](docs/glances.md) |
 | *Legacy Stack* | *Archived / Retired Legacy Services* | *Reclaimed ~1.02 GB RAM* | [Legacy Stack Archive](docs/archive/open-webui-legacy-stack.md) |
@@ -67,10 +68,12 @@ flowchart TB
         LlamaServer["llama-server Hybrid MoE\n(RTX 3060 12GB + RAM AVX-512 :8080)"]
         LlamaEmbed["llama-embed Zero-VRAM Embeddings\n(CPU nomic-embed-text :8081)"]
         OpenTerminal["Open Terminal Sandbox\n:8000 (Agent Shell & Files)"]
+        OIKB["oikb Knowledge Base Sync\n:8080 (Gitea + Docs -> RAG)"]
         
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
         OpenWebUI -->|Remote Shell & Workspace| OpenTerminal
+        OpenWebUI <-->|OpenAPI Tool & Sync API| OIKB
         OpenWebUI -.->|Optional Free Cloud LLMs| CloudLLM[OpenRouter / Gemini / Groq / Cerebras]
     end
 
@@ -136,6 +139,7 @@ flowchart TB
 │   ├── llama-cpp.md         # Llama.cpp MoE engine & zero-VRAM embeddings guide
 │   ├── monitoring.md        # Prometheus, Grafana & GPU/host exporters guide
 │   ├── ntfy.md              # ntfy push notification gateway guide
+│   ├── oikb.md              # Knowledge Base Sync (oikb) daemon & OpenAPI tool guide
 │   ├── openbao.md           # OpenBao secrets & encryption management guide
 │   ├── open-terminal.md     # Open Terminal agent execution sandbox guide
 │   ├── open-webui.md        # Open WebUI generative chat & memory client guide
@@ -161,6 +165,9 @@ flowchart TB
 │   └── docker-entrypoint.sh # Container startup orchestrator & CLI pass-through
 ├── ntfy/                    # ntfy notification cache & persistent alert store
 ├── nuq-postgres/            # NuQ PostgreSQL persistent crawl state database
+├── oikb/                    # Open WebUI Knowledge Base Sync daemon config & history
+│   ├── .oikb.yaml           # Declarative Gitea -> Open WebUI KB sync schedule
+│   └── data/                # Persisted SQLite sync history (history.db, gitignored)
 ├── openbao/                 # OpenBao server configuration & Raft storage
 │   ├── config/              # OpenBao server configuration (bao.hcl)
 │   └── data/                # Persistent Raft transactional database
@@ -192,7 +199,7 @@ flowchart TB
 
 ### 1. Prerequisites
 * **Docker & Docker Compose**: Compose v2 installed.
-* **NVIDIA Container Toolkit**: Required for hardware GPU acceleration on Ollama.
+* **NVIDIA Container Toolkit**: Required for hardware GPU acceleration on `llama-server` and GPU telemetry.
 * **Local DNS**: `*.spencer.lan` pointed to your host IP address.
 * **TLS Certificates**: Wildcard certificates in `traefik/certs/cert.pem` and `traefik/certs/key.pem`.
 

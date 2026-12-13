@@ -15,6 +15,7 @@ flowchart LR
     Prom -->|"monitoring :9835"| GPU["nvidia-gpu-exporter (RTX 3060)"]
     Prom -->|"net1 :8080"| Traefik
     Prom -->|"net1 :6060"| CrowdSec["CrowdSec LAPI"]
+    Prom -->|"monitoring :8080"| OIKB["oikb Knowledge Base Sync"]
 ```
 
 | Service | Image | Network(s) | Port | Purpose |
@@ -28,7 +29,7 @@ flowchart LR
 
 ## Provisioning & Dashboards
 
-- **Prometheus config**: [`prometheus/prometheus.yml`](../prometheus/prometheus.yml) (15s scrape interval across `prometheus`, `node-exporter`, `nvidia-gpu`, `traefik`, `crowdsec`).
+- **Prometheus config**: [`prometheus/prometheus.yml`](../prometheus/prometheus.yml) (15s scrape interval across `prometheus`, `node-exporter`, `nvidia-gpu`, `traefik`, `crowdsec`, `oikb`).
 - **Grafana datasource**: [`grafana/provisioning/datasources/prometheus.yml`](../grafana/provisioning/datasources/prometheus.yml) (auto-provisioned default Prometheus datasource).
 - **Pre-built dashboard**: [`grafana/provisioning/dashboards/json/homelab-overview.json`](../grafana/provisioning/dashboards/json/homelab-overview.json) — **Homelab Overview** (RTX 3060 temp/VRAM/power/utilization, host CPU/RAM/disk usage across `/`, `/var`, `/var/log`, `/data`, CrowdSec active bans, Traefik request rate & HTTP status codes).
 - **SSO integration**: Grafana runs with `GF_AUTH_PROXY_ENABLED=true` trusting Authentik ForwardAuth headers (`X-authentik-username`, `X-authentik-email`, `X-authentik-name`) via the `Grafana` application bound to `authentik Embedded Outpost`.

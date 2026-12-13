@@ -1,0 +1,29 @@
+# Open WebUI Knowledge Base Sync (oikb) Configuration
+# Docs: https://docs.openwebui.com/ecosystem/knowledge-base-sync/daemon/
+# Secrets are injected via environment interpolation (${VAR}) — never hardcode tokens here.
+
+defaults:
+  interval: 1h
+  concurrency: 4
+  filter:
+    max-size: 25mb
+  notify:
+    url: http://ntfy/alerts
+    on: error
+
+sources:
+  - name: vfw-docs
+    source: gitea:${OIKB_VFW_GITEA_REPO}
+    kb-id: ${OIKB_KB_VFW_ID}
+    interval: 15m
+    filter:
+      include:
+        - "**/*.md"
+
+  - name: homelab-docs
+    source: gitea:${OIKB_HOMELAB_GITEA_REPO}
+    kb-id: ${OIKB_KB_HOMELAB_ID}
+    interval: 1h
+    filter:
+      include:
+        - "**/*.md"

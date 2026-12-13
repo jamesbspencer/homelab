@@ -509,6 +509,52 @@ services:
       - "traefik.http.routers.open-webui-public.tls.certresolver=letsencrypt"
       - "traefik.http.routers.open-webui-public.service=open-webui-svc"
 
+  oikb:
+    image: ghcr.io/open-webui/oikb:${OIKB_VERSION:-latest}
+    container_name: oikb
+    restart: unless-stopped
+    networks:
+      - ai
+      - monitoring
+    command:
+      - daemon
+      - --port
+      - "8080"
+      - --config
+      - /config/.oikb.yaml
+      - --log-format
+      - json
+    volumes:
+      - ./oikb/.oikb.yaml:/config/.oikb.yaml:ro
+      - ./oikb/data:/home/appuser/.oikb
+    environment:
+      - OPEN_WEBUI_URL=http://open-webui:8080
+      - OPEN_WEBUI_API_KEY=${OIKB_OPENWEBUI_API_KEY}
+      - OIKB_API_KEY=${OIKB_API_KEY}
+      - GITEA_URL=http://gitea:3000
+      - GITEA_TOKEN=${OIKB_GITEA_TOKEN}
+      - OIKB_KB_HOMELAB_ID=${OIKB_KB_HOMELAB_ID}
+      - OIKB_KB_VFW_ID=${OIKB_KB_VFW_ID}
+      - OIKB_VFW_GITEA_REPO=${OIKB_VFW_GITEA_REPO}
+      - OIKB_HOMELAB_GITEA_REPO=${OIKB_HOMELAB_GITEA_REPO}
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+        reservations:
+          memory: 128M
+    depends_on:
+      open-webui:
+        condition: service_healthy
+      gitea:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health/ready')\" || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
   open-terminal:
     build:
       context: ./open-terminal

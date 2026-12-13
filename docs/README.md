@@ -11,6 +11,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Traefik** | Reverse Proxy & Ingress | `:80`, `:443` (Hosts `traefik.spencer.lan`) | [Traefik Guide](traefik.md) |
 | **CrowdSec** | Intrusion Detection & Traefik Bouncer | `:8080` (Internal `net1` network) | [CrowdSec Guide](crowdsec.md) |
 | **Open WebUI** | Multi-Model Generative AI Chat Interface | `chat.spencer.lan`, `ai.spencer.lan` (:8080) | [Open WebUI Guide](open-webui.md) |
+| **Knowledge Base Sync (`oikb`)** | Incremental Open WebUI Knowledge Base Sync Daemon & OpenAPI Tool Server | `:8080` (Internal `ai` & `monitoring` networks) | [oikb Guide](oikb.md) |
 | **Open Terminal** | Sandboxed Remote Shell & Agent Substrate (OpenBao, GitHub & Gitea CLIs pre-installed) | `:8000` (Internal `ai` network) | [Open Terminal Guide](open-terminal.md) |
 | **Llama.cpp Server** | Hybrid MoE LLM Engine (--n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM Text Embeddings (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md#mounted-volumes--models) |
@@ -36,7 +37,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 ## 🌐 Network Topologies
 
 1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, Homepage, Glances, Grafana, Traefik API).
-2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, Open Terminal, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Paperless-ngx, Homepage, Glances).
+2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Gitea, Paperless-ngx, Homepage, Glances).
 3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Authentik, Gitea, Paperless-ngx).
 4. **`redis`**: Dedicated caching network shared between Valkey, SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).
 5. **`paperless-internal`**: Isolated bridge network for Paperless conversion backends (`gotenberg:3000`, `tika:9998`).

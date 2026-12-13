@@ -177,7 +177,7 @@ OpenBao includes built-in namespace multi-tenancy. A dedicated namespace has bee
 
 * **Namespace Name**: `homelab/`
 * **Secrets Engine**: Dedicated KV v2 engine enabled at `kv/`
-* **Authentication**: `userpass` enabled with user `jspencer` and `kv-all` policy attached
+* **Authentication**: `userpass` enabled with admin user (`<admin-user>`) and `kv-all` policy attached
 * **Web UI Access**: Select `homelab/` from the namespace dropdown in the top-right header of [https://vault.spencer.lan](https://vault.spencer.lan)
 * **CLI Access**:
   ```bash

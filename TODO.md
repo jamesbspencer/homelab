@@ -118,6 +118,14 @@ This file tracks upcoming features, architectural improvements, and exploration 
 
 ### 14. 📄 Paperless-ngx Document Management & Native AI Archival System
 - [x] **Stack Deployment (PostgreSQL + Tika + Gotenberg)**: Deployed `paperless-ngx` (`ghcr.io/paperless-ngx/paperless-ngx:latest`), `gotenberg` (v8.38), and `tika` (v3.3.1.0) on `net1`, `db`, `redis`, `ai`, and isolated `paperless-internal` networks.
+
+---
+
+### 15. 🔄 Automated Open WebUI Knowledge Base Sync (`oikb`) & Google Drive Integration
+- [x] **Google Drive MCP & Attachment Picker**: Configured OAuth 2.1 static credentials for the Google Drive MCP connector (`server:mcp:googledrive`) and enabled the native Google Picker API attachment picker (`ENABLE_GOOGLE_DRIVE_INTEGRATION`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_API_KEY`).
+- [x] **Dedicated `ai/homelab-docs` Gitea Repo**: Created private `ai/homelab-docs` repository in Gitea and seeded it with homelab Markdown documentation (`README.md`, `AGENTS.md`, `CHANGELOG.md`, `TODO.md`, `docs/`).
+- [x] **Internal `oikb` Daemon Deployment**: Deployed `ghcr.io/open-webui/oikb:latest` on `ai` and `monitoring` networks with a dedicated read-only Gitea token (`oikb-readonly`) syncing `vfw-docs` (`gitea:${OIKB_VFW_GITEA_REPO}`, `15m`) and `homelab-docs` (`gitea:ai/homelab-docs`, `1h`), plus `ntfy` failure alerts and Prometheus metrics (`oikb:8080/metrics`).
+- [x] **OpenAPI Tool Server & Model Tuning**: Registered `server:oikb` in Open WebUI, attached it to `vfw` and `qwen`, and tuned the `vfw` workspace model for VFW Post 776 governance, SOP drafting, and native tool calling.
 - [x] **Unified Database & Task Broker**: Integrated with shared `pgvector` container (PostgreSQL 16) with dedicated `paperless` role/database and Valkey DB 4 for Celery worker queues.
 - [x] **Native AI with Llama Embeddings (GGUF)**: Deployed dedicated `llama-embed-minilm` container serving `all-MiniLM-L6-v2-Q8_0.gguf` on port 8082 (`--embedding --pooling mean`) for zero-VRAM dense vector embeddings, and wired `llama-server` (`qwen3.6-35b-a3b` MoE) for automated metadata suggestions and document chat.
 - [x] **Traefik Ingress & Native Authentication**: Configured routing on `paperless.spencer.lan` and `docs.spencer.lan` with native Paperless-ngx Django authentication and API tokens (no Authentik proxy auth).

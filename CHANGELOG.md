@@ -10,6 +10,10 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ## [2026-12-13]
 
 ### Added
+- **Open WebUI Knowledge Base Sync (`oikb`)**:
+  - Deployed internal-only `oikb` daemon (`ghcr.io/open-webui/oikb:latest`) on the `ai` and `monitoring` networks with [`oikb/.oikb.yaml`](oikb/.oikb.yaml) syncing `vfw-docs` (`gitea:` connector, 15m interval) and `homelab-docs` (`gitea:ai/homelab-docs`, 1h interval) over `http://gitea:3000` using a dedicated read-only Gitea token with `ntfy` error notifications.
+  - Registered `oikb` (`http://oikb:8080/openapi.json`) as an OpenAPI Tool Server (`server:oikb`) in Open WebUI and attached it to the `vfw` and `qwen` workspace models for on-demand re-syncs from chat.
+  - Added Prometheus scrape job for `oikb:8080/metrics` in [`prometheus/prometheus.yml`](prometheus/prometheus.yml), persisted SQLite sync history in `oikb/data/` (gitignored), and documented the service in [`docs/oikb.md`](docs/oikb.md), [`docs/README.md`](docs/README.md), [`README.md`](README.md), and [`AGENTS.md`](AGENTS.md).
 - **Open WebUI Google Drive Attachment Picker**:
   - Enabled native Google Picker API integration in [`docker-compose.yaml`](docker-compose.yaml) (`ENABLE_GOOGLE_DRIVE_INTEGRATION`, `GOOGLE_DRIVE_CLIENT_ID`, `GOOGLE_DRIVE_API_KEY`) with placeholder templates in [`.env.example`](.env.example) and documentation in [`docs/open-webui.md`](docs/open-webui.md).
 
@@ -109,7 +113,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ### Added
 - **OpenWrt Router DNS Provisioning for Knowledge Search & Homelab Services**:
-  - Connected to the OpenWrt router (`192.168.77.1`) via ubus JSON-RPC and provisioned static DNS domain records in `dnsmasq` under the local `.spencer.lan` zone targeting the homelab host (`192.168.77.40`).
+  - Connected to the OpenWrt router via ubus JSON-RPC and provisioned static DNS domain records in `dnsmasq` under the local `.spencer.lan` zone targeting the homelab host.
   - Added DNS records for `knowledge.spencer.lan`, `rag.spencer.lan`, `chat.spencer.lan`, `glances.spencer.lan`, `stats.spencer.lan`, and `dozzle.spencer.lan`.
   - Applied UCI changes and reloaded `dnsmasq` via `rc.init`, verifying name resolution directly over UDP port 53.
 
@@ -211,7 +215,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Hardened host security posture by removing the host Docker socket (`/var/run/docker.sock`) volume mount and purging local execution sandbox images (`hermes-terminal:latest`) and cached weights, reclaiming ~6 GB of container image storage.
   - Migrated automated weekly database maintenance ([`scripts/pgvector-maintenance.sh`](file:///data/homelab/scripts/pgvector-maintenance.sh)) from Hermes's internal cron scheduler to the host user crontab (`0 3 * * 0 /data/homelab/scripts/pgvector-maintenance.sh`), preserving spend log pruning, HNSW reindexing, vacuuming, and ntfy alerts.
   - Performed final memory synchronization from Hindsight into Memlord and verified historical memory integration in Open WebUI's pgvector store.
-  - Removed Traefik reverse proxy routers for `hermes.jamesspencer.me`, `hermes-api.spencer.lan`, and `mcp.spencer.lan`.
+  - Removed Traefik reverse proxy routers for `${HERMES_PUBLIC_DOMAIN}`, `hermes-api.spencer.lan`, and `mcp.spencer.lan`.
   - Decommissioned Authentik OIDC application and provider for Hermes.
   - Removed Hermes Agent and Hermes API & MCP tiles from Homepage dashboard ([`homepage/config/services.yaml`](file:///data/homelab/homepage/config/services.yaml)).
   - Archived complete runtime state to compressed storage (`archives/hermes-backup-20261107.tar.gz`), purged 726 MB of untracked runtime artifacts and state databases, moved service documentation to [`docs/archive/hermes.md`](file:///data/homelab/docs/archive/hermes.md), and archived the execution sandbox build context to [`docs/archive/hermes-terminal-image/`](file:///data/homelab/docs/archive/hermes-terminal-image/README.md).
@@ -231,7 +235,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Authored comprehensive service guide in [`docs/omniroute.md`](file:///data/homelab/docs/omniroute.md).
 - **Open WebUI Restoration & Upstream Upgrade (v0.13.0+)**:
   - Restored [Open WebUI](https://github.com/open-webui/open-webui) (`ghcr.io/open-webui/open-webui:main`, v0.13.0+) into the homelab stack, replacing the legacy isolated architecture.
-  - Exposed publicly on WAN at `https://ai.jamesspencer.me` via Traefik reverse proxy with automated Let's Encrypt TLS certificate provisioning and CrowdSec edge bouncer protection.
+  - Exposed publicly on WAN at `https://${OPENWEBUI_PUBLIC_DOMAIN}` via Traefik reverse proxy with automated Let's Encrypt TLS certificate provisioning and CrowdSec edge bouncer protection.
   - Connected directly to unified [`pgvector`](file:///data/homelab/docker-compose.yaml#L98) PostgreSQL 16 database on the `db` network (database & user: `openwebui`), eliminating redundant standalone PostgreSQL containers.
   - Offloaded RAG and user memory vector embeddings to LiteLLM Proxy (`RAG_EMBEDDING_ENGINE=openai`, model: `nomic-embed-text`), eliminating in-container PyTorch/SentenceTransformers memory footprint and saving ~1 GB of host container RAM.
   - Configured dual model routing targeting LiteLLM Gateway (`http://litellm:4000/v1`) for MoMoE 64k and Ollama models, as well as direct Ollama fallback (`http://ollama:11434`).

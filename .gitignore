@@ -97,6 +97,10 @@ openbao/*.keys
 open-webui/*
 !open-webui/.gitkeep
 
+# Open WebUI Knowledge Base Sync (oikb) SQLite sync history
+oikb/data/*
+!oikb/data/.gitkeep
+
 # Open Terminal persistent agent workspace and data
 open-terminal/workspace/*
 
