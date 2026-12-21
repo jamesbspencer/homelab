@@ -142,4 +142,4 @@ This file tracks upcoming features, architectural improvements, and exploration 
 - [x] **LAN DNS**: Added `vfw.wiki.spencer.lan` domain entry in OpenWrt `dhcp` and reloaded `dnsmasq`.
 - [x] **Public DNS**: Porkbun `CNAME` record created (`vfw.wiki` -> root domain) and Let's Encrypt certificate issued via Traefik HTTP-01.
 - [x] **Gitea Repository Sync**: Cloned `jspencer/vfw` into `otterwiki/vfw/data/repository` and configured native `GIT_REMOTE_PULL_*` / `GIT_REMOTE_PUSH_*` over SSH (`ssh://git@gitea:22/jspencer/vfw.git`) using a dedicated read/write deploy key (`otterwiki-vfw`).
-- [ ] **Optional**: set `HOME_PAGE = "README"` in `settings.cfg` if you want `README.md` rendered as the default landing page.
+- [x] **Home Page & Case Sensitivity**: Set `HOME_PAGE = 'README'` (in `settings.cfg` and `db.sqlite` `preferences`) and `RETAIN_PAGE_NAME_CASE = True` in `settings.cfg` so `README.md` and mixed-case files from `jspencer/vfw` resolve properly.
