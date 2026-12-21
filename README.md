@@ -28,6 +28,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **OpenBao** | Identity-based secrets & encryption management | `https://vault.spencer.lan` / `https://openbao.spencer.lan` (:8200) | [OpenBao Guide](docs/openbao.md) |
 | **Gitea** | Self-hosted Git platform & issue tracker | `https://git.spencer.lan` / `https://gitea.spencer.lan`, `:2222` (SSH) | [Gitea Guide](docs/gitea.md) |
 | **Paperless-ngx** | Document management, OCR, native AI & Brother scanner ingestion | `https://paperless.spencer.lan` (:8000), `${PAPERLESS_PUBLIC_DOMAIN}` | [Paperless Guide](docs/paperless.md) |
+| **OtterWiki** | Multi-instance Git-backed Markdown wikis (`otterwiki-vfw`), native authentication | `https://vfw.wiki.spencer.lan`, `${OTTERWIKI_VFW_PUBLIC_DOMAIN}` (:80) | [OtterWiki Guide](docs/otterwiki.md) |
 | **Homepage** | Centralized dashboard & service health monitor | `https://home.spencer.lan` / `https://homepage.spencer.lan` | [Homepage Guide](docs/homepage.md) |
 | **Glances** | Hardware telemetry & NVIDIA GPU performance monitor | `https://glances.spencer.lan` / `https://stats.spencer.lan` (:61208) | [Glances Guide](docs/glances.md) |
 | *Legacy Stack* | *Archived / Retired Legacy Services* | *Reclaimed ~1.02 GB RAM* | [Legacy Stack Archive](docs/archive/open-webui-legacy-stack.md) |
@@ -58,6 +59,7 @@ flowchart TB
         Traefik -->|vault| OpenBaoUI["OpenBao :8200"]
         Traefik -->|git| GiteaUI["Gitea :3000"]
         Traefik -->|paperless / docs| PaperlessUI["Paperless-ngx :8000"]
+        Traefik -->|"vfw.wiki"| OtterVFW["OtterWiki VFW :80"]
         Traefik -->|home| HomeUI["Homepage :3000"]
         Traefik -->|glances / stats| GlancesUI["Glances :61208"]
         Traefik -->|traefik| TraefikDash["Traefik :internal"]
@@ -143,6 +145,7 @@ flowchart TB
 │   ├── openbao.md           # OpenBao secrets & encryption management guide
 │   ├── open-terminal.md     # Open Terminal agent execution sandbox guide
 │   ├── open-webui.md        # Open WebUI generative chat & memory client guide
+│   ├── otterwiki.md         # OtterWiki multi-instance wiki guide
 │   ├── paperless.md         # Paperless-ngx document management, AI & Brother scanner guide
 │   ├── pgvector.md          # Dedicated pgvector database for Open WebUI (core + knowledge), Authentik & Gitea
 │   ├── searxng.md           # SearXNG configuration & JSON engine setup
@@ -175,6 +178,7 @@ flowchart TB
 │   ├── Dockerfile           # Custom image recipe embedding developer CLIs (bao, gh, gt, tea)
 │   └── workspace/           # Persistent agent home directory (/home/user)
 ├── open-webui/              # Open WebUI runtime data, vectors and user uploads
+├── otterwiki/               # OtterWiki per-instance data (otterwiki/<slug>/data, gitignored)
 ├── paperless/               # Paperless-ngx document storage, media, index and consume drop
 │   ├── consume/             # Scan ingestion watch directory (fed by brscan-skey)
 │   ├── data/                # Application database cache, index, and models
@@ -185,7 +189,7 @@ flowchart TB
 ├── scripts/                 # Maintenance, notification & operational automation
 ├── searxng/                 # SearXNG configuration and cache directories
 ├── traefik/                 # Traefik static, dynamic, and TLS cert configurations
-│   ├── certs/               # Wildcard SSL certificates (*.spencer.lan)
+│   ├── certs/               # Wildcard SSL certificates (*.spencer.lan & *.wiki.spencer.lan)
 │   ├── dynamic.yml          # Dynamic routers, TLS & bouncer middleware
 │   ├── logs/                # Traefik JSON access log (read by CrowdSec)
 │   ├── traefik.yml          # Static entrypoints, plugins & log declarations

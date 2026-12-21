@@ -107,6 +107,12 @@
         description: "Document Management, OCR & Archival System"
         server: local-docker
         container: paperless
+    - VFW Wiki (OtterWiki):
+        icon: mdi-book-open-page-variant
+        href: https://vfw.wiki.spencer.lan
+        description: "Git-Backed Markdown Wiki for VFW Documentation"
+        server: local-docker
+        container: otterwiki-vfw
     - Dozzle:
         icon: dozzle.png
         href: https://logs.spencer.lan

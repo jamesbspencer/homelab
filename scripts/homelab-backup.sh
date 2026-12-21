@@ -4,7 +4,7 @@
 #
 # Automates:
 #   1. Transactional PostgreSQL dumps (globals + authentik, openwebui, openwebui_knowledge, gitea, paperless)
-#   2. Critical service state archives (Traefik TLS/config, OpenBao Raft data, Authentik media, Gitea config/repos, Paperless data/media)
+#   2. Critical service state archives (Traefik TLS/config, OpenBao Raft data, Authentik media, Gitea config/repos, Paperless data/media, OtterWiki wikis)
 #   3. Retention rotation (default: 7 daily snapshots + 4 Sunday weekly snapshots)
 #   4. Optional NAS replication via rsync when BACKUP_NAS_DEST is configured
 #   5. Push notification summary via ntfy
@@ -108,7 +108,7 @@ STATE_DIR="${SNAPSHOT_DIR}/state"
 if [ "$DRY_RUN" = true ]; then
     log "[DRY-RUN] Would create ${SNAPSHOT_DIR}"
     log "[DRY-RUN] Would dump pgvector globals + databases: authentik, openwebui, openwebui_knowledge, gitea, paperless"
-    log "[DRY-RUN] Would archive state: traefik, openbao, authentik, gitea, paperless"
+    log "[DRY-RUN] Would archive state: traefik, openbao, authentik, gitea, paperless, otterwiki"
     [ -n "$BACKUP_NAS_DEST" ] && log "[DRY-RUN] Would rsync ${BACKUP_ROOT}/ -> ${BACKUP_NAS_DEST}"
     exit 0
 fi
@@ -150,6 +150,7 @@ archive_paths "openbao"    "openbao/config" "openbao/data"
 archive_paths "authentik"  "authentik/media" "authentik/custom-templates"
 archive_paths "gitea"      "gitea/gitea/conf" "gitea/git/repositories"
 archive_paths "paperless"  "paperless/data" "paperless/media" "paperless/scripts"
+archive_paths "otterwiki"  "otterwiki"
 archive_paths "configs"    "docker-compose.yaml" "llama/presets.ini" "homepage/config"
 
 # 3. Promote Sunday snapshots to weekly tier (hardlink copy to save space)

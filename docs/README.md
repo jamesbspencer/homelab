@@ -26,6 +26,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **OpenBao** | Secrets & Encryption Management Service | `vault.spencer.lan`, `openbao.spencer.lan` (:8200) | [OpenBao Guide](openbao.md) |
 | **Gitea** | Self-Hosted Git Platform & Issue Tracker | `git.spencer.lan`, `gitea.spencer.lan`, `:2222` (SSH) | [Gitea Guide](gitea.md) |
 | **Paperless-ngx** | Document Management, OCR, AI & Hardware Scanner Ingestion | `paperless.spencer.lan`, `docs.spencer.lan` (:8000), `${PAPERLESS_PUBLIC_DOMAIN}`, `brscan-skey` | [Paperless Guide](paperless.md) |
+| **OtterWiki** | Multi-instance Git-backed Markdown wikis (`otterwiki-vfw`) with native authentication | `vfw.wiki.spencer.lan`, `${OTTERWIKI_VFW_PUBLIC_DOMAIN}` (:80) | [OtterWiki Guide](otterwiki.md) |
 | **Homepage** | Unified Homelab Dashboard & Service Directory | `home.spencer.lan`, `homepage.spencer.lan` (:3000) | [Homepage Guide](homepage.md) |
 | **Glances** | Hardware Telemetry & GPU Performance Monitor | `glances.spencer.lan`, `stats.spencer.lan` (:61208) | [Glances Guide](glances.md) |
 | **Prometheus & Grafana** | Historical Metrics TSDB, GPU/Host Exporters & Unified Dashboards | `grafana.spencer.lan`, `metrics.spencer.lan` (:3000), internal `:9090` | [Monitoring Guide](monitoring.md) |
@@ -36,7 +37,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 
 ## 🌐 Network Topologies
 
-1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, Homepage, Glances, Grafana, Traefik API).
+1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, OtterWiki, Homepage, Glances, Grafana, Traefik API).
 2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Gitea, Paperless-ngx, Homepage, Glances).
 3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Authentik, Gitea, Paperless-ngx).
 4. **`redis`**: Dedicated caching network shared between Valkey, SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).

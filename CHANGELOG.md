@@ -7,6 +7,22 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ---
 
+## [2026-12-21]
+
+### Added
+- **OtterWiki DNS & Native Auth Completion (`otterwiki-vfw`)**:
+  - Created Porkbun `CNAME` record for `${OTTERWIKI_VFW_PUBLIC_DOMAIN}` and issued Let's Encrypt TLS certificate via Traefik HTTP-01.
+  - Added `vfw.wiki.spencer.lan` local domain entry in OpenWrt `dnsmasq` (`dhcp`) and registered `traefik/certs/wiki-cert.pem` (`*.wiki.spencer.lan`).
+  - Connected `otterwiki-vfw` directly to the Gitea repository (`jspencer/vfw`) over SSH (`ssh://git@gitea:22/jspencer/vfw.git`) with a dedicated read/write deploy key and native `GIT_REMOTE_PULL_*` / `GIT_REMOTE_PUSH_*` sync enabled in `settings.cfg`.
+- **OtterWiki multi-instance wikis (`otterwiki-vfw`)**:
+  - Deployed `redimp/otterwiki:2` as `otterwiki-vfw` on `net1` at `https://vfw.wiki.spencer.lan` and `https://${OTTERWIKI_VFW_PUBLIC_DOMAIN}`, configured with native OtterWiki authentication (`READ_ACCESS`/`WRITE_ACCESS`/`ATTACHMENT_ACCESS = 'REGISTERED'`, no Authentik ForwardAuth), Homepage tile, and backup coverage in [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh).
+  - Documented in [`docs/otterwiki.md`](docs/otterwiki.md); per-instance data gitignored under `otterwiki/<slug>/data`.
+
+### Changed
+- Removed `otterwiki-vfw` from Authentik ForwardAuth and removed unused `otterwiki-strip-headers` / `authentik-otterwiki` middlewares from [`traefik/dynamic.yml`](traefik/dynamic.yml).
+
+---
+
 ## [2026-12-13]
 
 ### Added

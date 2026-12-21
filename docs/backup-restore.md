@@ -10,7 +10,7 @@ This runbook documents the automated daily backup pipeline, Synology DiskStation
 flowchart LR
     Cron["Host Cron (Daily 02:00)"] --> Script["scripts/homelab-backup.sh"]
     Script -->|"pg_dumpall + pg_dump"| PG["pgvector (5 DBs + globals)"]
-    Script -->|"tar.gz archives"| State["Service State (Traefik, OpenBao, OmniRoute, Authentik, Gitea, Paperless, Configs)"]
+    Script -->|"tar.gz archives"| State["Service State (Traefik, OpenBao, OmniRoute, Authentik, Gitea, Paperless, OtterWiki, Configs)"]
     PG --> Local["/data/homelab/backups/ (7 daily, 4 weekly)"]
     State --> Local
     Local -->|"rsync -rltD --delete"| NAS["/mnt/nas-backups/homelab-backups (//nas.spencer.lan/share1)"]
@@ -40,6 +40,7 @@ flowchart LR
    - `openbao.tar.gz` — `openbao/config`, `openbao/data` (Raft storage)
    - `omniroute.tar.gz` — `omniroute/data` (SQLite routing/key database)
    - `authentik.tar.gz` — `authentik/media`, `authentik/custom-templates`
+   - `otterwiki.tar.gz` — `otterwiki/` (all wiki instances: `settings.cfg`, `db.sqlite`, Git `repository/`); restore by extracting into `/data/homelab` with the container stopped
    - `gitea.tar.gz` — `gitea/gitea/conf`, `gitea/git/repositories`
    - `paperless.tar.gz` — `paperless/data`, `paperless/media`, `paperless/scripts`
    - `configs.tar.gz` — `docker-compose.yaml`, `llama/presets.ini`, `homepage/config`

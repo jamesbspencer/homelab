@@ -2,6 +2,9 @@ tls:
   certificates:
     - certFile: /etc/traefik/certs/cert.pem
       keyFile: /etc/traefik/certs/key.pem
+    # Multi-instance OtterWiki hosts (*.wiki.spencer.lan are two labels deep, not covered by *.spencer.lan)
+    - certFile: /etc/traefik/certs/wiki-cert.pem
+      keyFile: /etc/traefik/certs/wiki-key.pem
 
 http:
   middlewares:

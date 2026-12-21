@@ -38,6 +38,7 @@ flowchart TD
         Router -->|logs.spencer.lan| DozzleUI[Dozzle Logs :8080]
         Router -->|push.spencer.lan| NtfyUI[ntfy Alerts :80]
         Router -->|git.spencer.lan| GiteaUI[Gitea :3000]
+        Router -->|vfw.wiki.spencer.lan| OtterVFW[OtterWiki VFW :80]
         Router -->|home.spencer.lan| HomepageUI[Homepage :3000]
         Router -->|traefik.spencer.lan| TraefikDash[Traefik Dashboard :internal]
     end
@@ -75,7 +76,7 @@ Configures global entrypoints, API/Dashboard enablement, access logging, plugin 
 
 ### 2. Dynamic Configuration (`traefik/dynamic.yml`)
 Configures dynamic TLS certificates, middlewares, and internal dashboard routing:
-* **TLS Certificates**: Loads wildcard certificates from `traefik/certs/cert.pem` and `traefik/certs/key.pem`.
+* **TLS Certificates**: Loads wildcard certificates from `traefik/certs/cert.pem` and `traefik/certs/key.pem` (`*.spencer.lan`), plus `traefik/certs/wiki-cert.pem` and `traefik/certs/wiki-key.pem` (`*.wiki.spencer.lan` for multi-instance OtterWiki hosts).
 * **Middlewares**:
   * `redirect-to-https`: Permanent HTTPS scheme redirection middleware.
   * `geoblock`: Inbound country allowlist middleware configured with `countries: [US]`, `blackListMode: false`, `allowLocalRequests: true`, `xForwardedForReverseProxy: true`, and in-memory LRU cache (`cacheSize: 1000`).

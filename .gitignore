@@ -128,3 +128,7 @@ paperless/export/*
 paperless/scripts/*
 !paperless/scripts/post-consume-ntfy.sh
 !paperless/scripts/brscan-entrypoint.sh
+
+# OtterWiki multi-instance runtime data, settings.cfg, SQLite DBs, and wiki git repositories
+otterwiki/*/data/*
+!otterwiki/*/data/.gitkeep

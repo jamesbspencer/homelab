@@ -132,3 +132,14 @@ This file tracks upcoming features, architectural improvements, and exploration 
 - [x] **Ecosystem Integrations & Documentation**: Implemented post-consumption ntfy push alert hook (`scripts/post-consume-ntfy.sh`), Homepage service tile, and comprehensive service guide in [`docs/paperless.md`](file:///data/homelab/docs/paperless.md).
 - [x] **Brother Hardware Scanner Ingestion (`brscan-skey`)**: Deployed `devzwf/brscan-skey:latest` with `network_mode: host` to ingest scans directly from physical Brother DCP-L2550DW multifunction printer via UDP button events (port 54925) into `./paperless/consume` with atomic writes.
 - [x] **Public WAN Ingress & Let's Encrypt TLS**: Exposed Paperless on `https://${PAPERLESS_PUBLIC_DOMAIN}` with automated Let's Encrypt HTTP-01 challenge, configured Django allowed hosts and trusted CSRF origins, and created public Porkbun CNAME record.
+
+---
+
+### 16. 📖 OtterWiki Multi-Instance Wikis (`otterwiki-vfw`)
+- [x] **Container, Traefik routers (LAN + public), Homepage tile, backups & docs** ([`docs/otterwiki.md`](docs/otterwiki.md)).
+- [x] **Native Auth**: Removed `otterwiki-vfw` from Authentik ForwardAuth and switched to native OtterWiki authentication (`REGISTERED` access). *(Optional: delete unused `otterwiki-vfw` / `otterwiki-vfw-lan` apps, providers, and `OtterWiki Proxy Headers` scope mapping in the Authentik Admin UI.)*
+- [x] **LAN TLS**: separate self-signed `*.wiki.spencer.lan` cert (`traefik/certs/wiki-cert.pem`, gitignored) registered in `traefik/dynamic.yml`; clients must trust it.
+- [x] **LAN DNS**: Added `vfw.wiki.spencer.lan` domain entry in OpenWrt `dhcp` and reloaded `dnsmasq`.
+- [x] **Public DNS**: Porkbun `CNAME` record created (`vfw.wiki` -> root domain) and Let's Encrypt certificate issued via Traefik HTTP-01.
+- [x] **Gitea Repository Sync**: Cloned `jspencer/vfw` into `otterwiki/vfw/data/repository` and configured native `GIT_REMOTE_PULL_*` / `GIT_REMOTE_PUSH_*` over SSH (`ssh://git@gitea:22/jspencer/vfw.git`) using a dedicated read/write deploy key (`otterwiki-vfw`).
+- [ ] **Optional**: set `HOME_PAGE = "README"` in `settings.cfg` if you want `README.md` rendered as the default landing page.
