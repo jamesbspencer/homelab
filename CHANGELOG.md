@@ -10,6 +10,9 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ## [2026-12-21]
 
 ### Added
+- **Open Terminal SSH Automation & PDF Tooling (`open-terminal`)**:
+  - Updated [`open-terminal/Dockerfile`](open-terminal/Dockerfile) to install `sshpass`, `expect`, `poppler-utils`, `qpdf`, and `ghostscript` via `apt-get`, plus `pdfplumber`, `pymupdf`, and `reportlab` via `pip` (complementing pre-installed `pypdf`, `weasyprint`, and `pillow`).
+  - Updated [`docs/open-terminal.md`](docs/open-terminal.md), [`README.md`](README.md), and [`AGENTS.md`](AGENTS.md) to reflect the added tooling.
 - **OtterWiki DNS & Native Auth Completion (`otterwiki-vfw`)**:
   - Created Porkbun `CNAME` record for `${OTTERWIKI_VFW_PUBLIC_DOMAIN}` and issued Let's Encrypt TLS certificate via Traefik HTTP-01.
   - Added `vfw.wiki.spencer.lan` local domain entry in OpenWrt `dnsmasq` (`dhcp`) and registered `traefik/certs/wiki-cert.pem` (`*.wiki.spencer.lan`).

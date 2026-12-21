@@ -45,4 +45,20 @@ RUN echo 'export BAO_ADDR="${BAO_ADDR:-http://openbao:8200}"' > /etc/profile.d/h
     echo 'export GITEA_SERVER_URL="${GITEA_SERVER_URL:-http://gitea:3000}"' >> /etc/profile.d/homelab.sh && \
     chmod 644 /etc/profile.d/homelab.sh
 
+# 6. Install SSH automation and PDF CLI tools
+RUN apt-get update && \
+    DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends \
+        sshpass \
+        expect \
+        poppler-utils \
+        qpdf \
+        ghostscript && \
+    rm -rf /var/lib/apt/lists/*
+
+# 7. Install Python PDF libraries (complements pre-installed pypdf, weasyprint, pillow)
+RUN pip install --no-cache-dir \
+        pdfplumber \
+        pymupdf \
+        reportlab
+
 USER user

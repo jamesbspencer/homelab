@@ -11,7 +11,7 @@ This document provides architecture specifications, integration details, configu
 | **Service Name** | `open-terminal` |
 | **Container Name** | `open-terminal` |
 | **Image** | `homelab/open-terminal:latest` (built from `./open-terminal/Dockerfile`) |
-| **Role** | Computer substrate & sandboxed remote shell execution environment for Open WebUI with OpenBao, GitHub, and Gitea CLIs |
+| **Role** | Computer substrate & sandboxed remote shell execution environment for Open WebUI with OpenBao, GitHub, Gitea, SSH automation, and PDF tooling |
 | **Internal Access** | `http://open-terminal:8000` (on internal `ai` network) |
 | **Authentication** | Bearer Token API Key (`OPEN_TERMINAL_API_KEY`) |
 | **Client / Consumer** | Open WebUI (`open-webui` container) |
@@ -108,6 +108,25 @@ Open Terminal provides official command-line tooling for both cloud (GitHub) and
 * **Homelab Service Routing**: Default `GITEA_INSTANCE_URL=http://gitea:3000` and `GITEA_SERVER_URL=http://gitea:3000` configured system-wide over the private `ai` network.
 * **Shell Autocompletion**: Native completion scripts compiled into `/usr/share/bash-completion/completions/gt` and `/usr/share/bash-completion/completions/tea`.
 * **Authentication**: Run `gt auth login` or export `GITEA_TOKEN` / `TEA_TOKEN`.
+
+---
+
+## 🧰 SSH Automation & PDF Tooling
+
+Open Terminal bakes SSH automation utilities and PDF CLI/Python libraries directly into `./open-terminal/Dockerfile`:
+
+### 1. SSH Automation
+* **`sshpass`**: Non-interactive SSH password authentication for scripted connections.
+* **`expect`**: Automated interactive PTY/SSH scripting (`expect`, `autoexpect`).
+
+### 2. PDF CLI Tools
+* **`poppler-utils`** *(pre-installed & pinned)*: `pdftotext`, `pdftoppm`, `pdfinfo`, `pdftohtml`, `pdfunite`, `pdfseparate`.
+* **`qpdf`**: Structural PDF manipulation (inspect, merge, split, rotate, encrypt/decrypt, linearize, repair).
+* **`ghostscript`** (`gs`): PDF compression, flattening, rendering, conversion, and repair.
+
+### 3. Python PDF Libraries
+* **Added in Dockerfile**: `pdfplumber`, `pymupdf` (`fitz`), `reportlab`.
+* **Pre-installed in base image**: `pypdf`, `weasyprint`, `pillow`.
 
 ---
 
