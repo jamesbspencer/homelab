@@ -9,8 +9,8 @@ This runbook documents the automated daily backup pipeline, Synology DiskStation
 ```mermaid
 flowchart LR
     Cron["Host Cron (Daily 02:00)"] --> Script["scripts/homelab-backup.sh"]
-    Script -->|"pg_dumpall + pg_dump"| PG["pgvector (5 DBs + globals)"]
-    Script -->|"tar.gz archives"| State["Service State (Traefik, OpenBao, OmniRoute, Authentik, Gitea, Paperless, OtterWiki, Configs)"]
+    Script -->|"pg_dumpall + pg_dump"| PG["pgvector (6 DBs + globals)"]
+    Script -->|"tar.gz archives"| State["Service State (Traefik, OpenBao, Authentik, Gitea, Paperless, OtterWiki, memd, Configs)"]
     PG --> Local["/data/homelab/backups/ (7 daily, 4 weekly)"]
     State --> Local
     Local -->|"rsync -rltD --delete"| NAS["/mnt/nas-backups/homelab-backups (//nas.spencer.lan/share1)"]
@@ -34,11 +34,11 @@ flowchart LR
 
 1. **PostgreSQL (`postgres/`)**:
    - `globals.sql.gz` — cluster roles and permissions (`pg_dumpall --globals-only`)
-   - `authentik.sql.gz`, `gitea.sql.gz`, `openwebui.sql.gz`, `openwebui_knowledge.sql.gz`, `paperless.sql.gz`
+   - `authentik.sql.gz`, `gitea.sql.gz`, `memd.sql.gz`, `openwebui.sql.gz`, `openwebui_knowledge.sql.gz`, `paperless.sql.gz`
 2. **Critical Service State (`state/`)**:
    - `traefik.tar.gz` — `traefik/certs`, `traefik/acme.json`, `traefik/traefik.yml`, `traefik/dynamic.yml`
    - `openbao.tar.gz` — `openbao/config`, `openbao/data` (Raft storage)
-   - `omniroute.tar.gz` — `omniroute/data` (SQLite routing/key database)
+   - `memd.tar.gz` — `memd/fetch.yaml`, `memd/docs`, `memd/integrations` (`memd/secrets/` intentionally excluded)
    - `authentik.tar.gz` — `authentik/media`, `authentik/custom-templates`
    - `otterwiki.tar.gz` — `otterwiki/` (all wiki instances: `settings.cfg`, `db.sqlite`, Git `repository/`); restore by extracting into `/data/homelab` with the container stopped
    - `gitea.tar.gz` — `gitea/gitea/conf`, `gitea/git/repositories`
@@ -46,7 +46,7 @@ flowchart LR
    - `configs.tar.gz` — `docker-compose.yaml`, `llama/presets.ini`, `homepage/config`
 
 > [!NOTE]
-> Large re-downloadable artifacts (`llama/models/*.gguf`, Docker images) and secret env files (`.env`, `.env.passwords`, `openbao/unseal.keys`) are intentionally excluded from plain rsync archives. Keep offline copies of `.env`, `.env.passwords`, and OpenBao unseal keys in your password manager.
+> Large re-downloadable artifacts (`llama/models/*.gguf`, Docker images) and secret files (`.env`, `.env.passwords`, `openbao/unseal.keys`, `memd/secrets/*`) are intentionally excluded from plain rsync archives. Keep offline copies of `.env`, `.env.passwords`, `memd/secrets/*`, and OpenBao unseal keys in your password manager.
 
 ---
 
@@ -90,7 +90,7 @@ gunzip -c "${SNAP}/postgres/${DB}.sql.gz" | docker exec -i pgvector psql -U post
 docker compose start "$SERVICE"
 ```
 
-*(For `openwebui_knowledge`, set `OWNER "openwebui"` and ensure `CREATE EXTENSION IF NOT EXISTS vector;` before importing.)*
+*(For `openwebui_knowledge`, set `OWNER "openwebui"` and ensure `CREATE EXTENSION IF NOT EXISTS vector;` before importing. For `memd`, use `TEMPLATE template0`, enable both `vector` and `pgcrypto` as `postgres`, then restore as `-U memd` or reassign ownership.)*
 
 ### 2. Restore Traefik TLS Certificates & ACME State
 
@@ -111,7 +111,7 @@ docker compose up -d openbao openbao-unseal
 docker exec openbao bao status
 ```
 
-### 4. Restore OmniRoute, Gitea, or Paperless State
+### 4. Restore `memd`, Gitea, or Paperless State
 
 ```bash
 # Example: Paperless media & data
@@ -119,10 +119,11 @@ docker compose stop paperless
 tar -C /data/homelab -xzf "${SNAP}/state/paperless.tar.gz"
 docker compose up -d paperless
 
-# Example: OmniRoute SQLite
-docker compose stop omniroute
-tar -C /data/homelab -xzf "${SNAP}/state/omniroute.tar.gz"
-docker compose up -d omniroute
+# Example: Context Vault (memd) policy, local docs & filter
+docker compose stop memd memd-fetch
+tar -C /data/homelab -xzf "${SNAP}/state/memd.tar.gz"
+# Restore memd/secrets/{api_token,db_password} from offline vault before starting
+docker compose up -d memd-fetch memd
 
 # Example: Gitea repositories & config
 docker compose stop gitea
@@ -132,7 +133,7 @@ docker compose up -d gitea
 
 ### 5. Full Bare-Metal Disaster Recovery
 
-1. Clone the homelab repository into `/data/homelab` and restore `.env`, `.env.passwords`, and `openbao/unseal.keys` from your offline secret vault.
+1. Clone the homelab repository into `/data/homelab` and restore `.env`, `.env.passwords`, `memd/secrets/*`, and `openbao/unseal.keys` from your offline secret vault.
 2. Mount `/mnt/nas-backups` and extract all state archives from `${SNAP}/state/*.tar.gz` into `/data/homelab` (`chmod 600 traefik/acme.json`).
 3. Start `pgvector` alone (`docker compose up -d pgvector`), wait until healthy, restore `globals.sql.gz`, then create and restore each database from `${SNAP}/postgres/*.sql.gz`.
 4. Download GGUF models into `/data/homelab/llama/models/` and bring the full stack online (`docker compose up -d`).

@@ -132,3 +132,14 @@ paperless/scripts/*
 # OtterWiki multi-instance runtime data, settings.cfg, SQLite DBs, and wiki git repositories
 otterwiki/*/data/*
 !otterwiki/*/data/.gitkeep
+
+# context-vault (memd) secrets, local docs, generated CA bundle, and host-specific fetch policy
+memd/secrets/*
+memd/docs/*
+!memd/docs/.gitkeep
+memd/fetch.yaml
+memd/ca-bundle.crt
+
+# Python bytecode caches
+__pycache__/
+*.py[cod]

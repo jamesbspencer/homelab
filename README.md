@@ -15,10 +15,11 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Open WebUI** | Multi-model generative AI chat & memory client (Fernet valve encryption at rest) | `https://chat.spencer.lan` / `https://ai.spencer.lan` (:8080) | [Open WebUI Guide](docs/open-webui.md) |
 | **Knowledge Base Sync (`oikb`)** | Incremental SHA-256 Knowledge Base sync daemon (Gitea + local docs) & OpenAPI tool server | `http://oikb:8080` (Internal `ai` & `monitoring` networks) | [oikb Guide](docs/oikb.md) |
 | **Open Terminal** | Sandboxed remote shell & agent execution substrate (OpenBao, GitHub, Gitea CLIs, SSH automation & PDF tools) | `:8000` (Internal `ai` network) | [Open Terminal Guide](docs/open-terminal.md) |
+| **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile), `http://memd-internal:7811` | [Context Vault Guide](docs/context-vault.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
-| **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik & Gitea) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
+| **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
 | **Firecrawl Stack** | Web scraper, crawler, and search backend | `http://firecrawl:3002` (Internal `ai` network) | [Firecrawl Guide](docs/firecrawl.md) |
 | **SearXNG** | Privacy-respecting metasearch engine | `http://searxng:8080` (Internal `ai` network) | [SearXNG Guide](docs/searxng.md) |
 | **Valkey** | High-performance in-memory cache & rate limiter | `valkey:6379` (Internal `redis` network) | [Valkey Guide](docs/valkey.md) |
@@ -31,6 +32,8 @@ Detailed architectural designs, configuration options, environment variables, an
 | **OtterWiki** | Multi-instance Git-backed Markdown wikis (`otterwiki-vfw`), native authentication | `https://vfw.wiki.spencer.lan`, `${OTTERWIKI_VFW_PUBLIC_DOMAIN}` (:80) | [OtterWiki Guide](docs/otterwiki.md) |
 | **Homepage** | Centralized dashboard & service health monitor | `https://home.spencer.lan` / `https://homepage.spencer.lan` | [Homepage Guide](docs/homepage.md) |
 | **Glances** | Hardware telemetry & NVIDIA GPU performance monitor | `https://glances.spencer.lan` / `https://stats.spencer.lan` (:61208) | [Glances Guide](docs/glances.md) |
+| **Prometheus & Grafana** | Historical metrics TSDB, GPU/host exporters & dashboards | `https://grafana.spencer.lan` / `https://metrics.spencer.lan` (:3000) | [Monitoring Guide](docs/monitoring.md) |
+| **Backup & Recovery** | Daily automated dumps, NAS replication & DR runbook | Host cron `02:00` | [Backup & Restore Runbook](docs/backup-restore.md) |
 | *Legacy Stack* | *Archived / Retired Legacy Services* | *Reclaimed ~1.02 GB RAM* | [Legacy Stack Archive](docs/archive/open-webui-legacy-stack.md) |
 
 ---
@@ -71,11 +74,15 @@ flowchart TB
         LlamaEmbed["llama-embed Zero-VRAM Embeddings\n(CPU nomic-embed-text :8081)"]
         OpenTerminal["Open Terminal Sandbox\n:8000 (Agent Shell & Files)"]
         OIKB["oikb Knowledge Base Sync\n:8080 (Gitea + Docs -> RAG)"]
+        Memd["Context Vault (memd)\n127.0.0.1:7811 / memd-internal:7811"]
+        MemdUI["memd-ui (profile: ui)\n127.0.0.1:7812"]
         
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
         OpenWebUI -->|Remote Shell & Workspace| OpenTerminal
         OpenWebUI <-->|OpenAPI Tool & Sync API| OIKB
+        OpenWebUI <-->|MCP & /api/rpc| Memd
+        MemdUI -->|Read-Only RPC| Memd
         OpenWebUI -.->|Optional Free Cloud LLMs| CloudLLM[OpenRouter / Gemini / Groq / Cerebras]
     end
 
@@ -100,7 +107,10 @@ flowchart TB
     %% Data Plane & Storage
     subgraph DataPlane ["💾 Data & Caching Plane"]
         subgraph DBNet ["db Network"]
-            PGVector[("pgvector Database\n(openwebui, openwebui_knowledge, authentik & gitea)")]
+            PGVector[("pgvector Database\n(openwebui, openwebui_knowledge, authentik, gitea, paperless & memd)")]
+        end
+        subgraph FetchNet ["memd-fetch-net (internal) / memd-egress"]
+            MemdFetch["memd-fetch :8080\n(SSRF Policy Fetcher)"]
         end
         subgraph CacheNet ["redis Network"]
             Valkey[("Valkey In-Memory Cache\n(Search Cache & Rate Limiting)")]
@@ -108,6 +118,8 @@ flowchart TB
     end
 
     OpenWebUI -->|Memory & Vectors| PGVector
+    Memd -->|Vectors & Memories| PGVector
+    Memd -->|URL Fetch| MemdFetch
     SearXNG -->|Result Cache| Valkey
     Firecrawl -->|Rate Limiting| Valkey
 ```
@@ -132,6 +144,8 @@ flowchart TB
 ├── docs/                    # Detailed service documentation
 │   ├── README.md            # Documentation directory index
 │   ├── authentik.md         # Authentik centralized IAM & SSO guide
+│   ├── backup-restore.md    # Automated backup, NAS replication & DR runbook
+│   ├── context-vault.md     # Context Vault (memd) AI memory server guide
 │   ├── crowdsec.md          # CrowdSec security engine & Traefik bouncer guide
 │   ├── dozzle.md            # Dozzle real-time container log viewer guide
 │   ├── firecrawl.md         # Firecrawl architecture, queues & scraping
@@ -155,6 +169,11 @@ flowchart TB
 ├── authentik/               # Authentik configuration, media and templates
 ├── gitea/                   # Gitea repositories, git data and configs
 ├── homepage/                # Homepage service dashboard layout & configs
+├── memd/                    # Context Vault (memd) policy, docs, filter & secrets
+│   ├── docs/                # Read-only local documents mount (/docs:ro)
+│   ├── fetch.yaml.example   # SSRF allowlist policy template
+│   ├── integrations/        # Open WebUI memd_filter.py read/recall filter
+│   └── secrets/             # Gitignored api_token & db_password (0400)
 ├── knowledge-search/        # pgvector Knowledge Search web application & API
 │   ├── Dockerfile           # Python 3.12 slim application image recipe
 │   ├── requirements.txt     # FastAPI, Uvicorn, asyncpg & httpx dependencies

@@ -1,6 +1,6 @@
-# Dedicated pgvector Instance (Open WebUI, Knowledge Search, Authentik & Gitea)
+# Dedicated pgvector Instance (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless & `memd`)
 
-This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extension enabled for **Open WebUI** (user conversation memory & RAG vector store), **Knowledge Search** (vector & full-text chunk retrieval), **Authentik** (centralized identity provider), and **Gitea** (repository metadata & issues). *(Note: Legacy LiteLLM database has been retired and archived to `pgvector/archives/litellm_final_backup.sql.gz`, as OmniRoute utilizes a zero-PostgreSQL local SQLite architecture).*
+This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extension enabled for **Open WebUI** (user conversation memory & RAG vector store), **Knowledge Search** (vector & full-text chunk retrieval), **Context Vault (`memd`)** (AI memory & ingested document chunks; `vector` + `pgcrypto`), **Authentik** (centralized identity provider), **Gitea** (repository metadata & issues), and **Paperless-ngx**. *(Legacy LiteLLM DB is retired and archived.)*
 
 ---
 
@@ -41,6 +41,8 @@ This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extens
 | `GITEA_POSTGRES_DB` | `gitea` | Dedicated database for Gitea |
 | `GITEA_POSTGRES_USER` | `gitea` | Service role for Gitea |
 | `GITEA_POSTGRES_PASSWORD` | `${GITEA_POSTGRES_PASSWORD}` in `.env` | Password for Gitea service role |
+| `PAPERLESS_POSTGRES_DB` / `_USER` / `_PASSWORD` | `paperless` / `paperless` / `.env` | Dedicated database and role for Paperless-ngx |
+| `MEMD_POSTGRES_DB` / `_USER` / `_PASSWORD` | `memd` / `memd` / `.env` (mirrored in `memd/secrets/db_password`) | Dedicated database and role for Context Vault (`memd`) with `vector` + `pgcrypto` |
 | `PUID` / `PGID` | `1000` / `1000` | Host UID/GID mapping for file ownership |
 
 ---
@@ -50,9 +52,7 @@ This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extens
 The container mounts `./pgvector/init/01-init-databases.sh` to `/docker-entrypoint-initdb.d/`. On initial bootstrap:
 1. The `vector` extension is enabled on the primary database (`postgres`).
 2. The `openwebui` user role and database are created with full privileges, and `vector` is enabled inside it.
-3. The `litellm` user role and database are created with full privileges.
-4. The `authentik` user role and database are created with full privileges.
-5. The `gitea` user role and database are created with full privileges.
+3. The `authentik`, `gitea`, `paperless`, and `memd` roles and databases are created conditionally (with `memd` created using `TEMPLATE template0` and enabling both `vector` and `pgcrypto`).
 
 ### Connection Strings
 
@@ -64,9 +64,9 @@ The container mounts `./pgvector/init/01-init-databases.sh` to `/docker-entrypoi
   ```
   postgresql://openwebui:${OPENWEBUI_POSTGRES_PASSWORD}@pgvector:5432/openwebui_knowledge
   ```
-* **LiteLLM Proxy Service**:
+* **Context Vault (`memd`)**:
   ```
-  postgresql://litellm:${LITELLM_POSTGRES_PASSWORD}@pgvector:5432/litellm
+  postgresql://memd:${MEMD_POSTGRES_PASSWORD}@pgvector:5432/memd
   ```
 * **Authentik Server & Worker**:
   ```
@@ -96,8 +96,8 @@ docker compose exec pgvector psql -U postgres -d postgres
 # Open WebUI database connection
 docker compose exec pgvector psql -U openwebui -d openwebui
 
-# LiteLLM database connection
-docker compose exec pgvector psql -U litellm -d litellm
+# Context Vault (memd) database connection
+docker compose exec pgvector psql -U memd -d memd
 
 # Authentik database connection
 docker compose exec pgvector psql -U authentik -d authentik

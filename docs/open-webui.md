@@ -21,7 +21,7 @@ This document provides architecture specifications, integration details, configu
 | **Web Search Grounding** | Local Firecrawl Cluster (`http://firecrawl:3002`) & SearXNG (`http://searxng:8080`) |
 | **Web Loader / Scraper** | Firecrawl Headless Cluster (`http://firecrawl:3002/v2/scrape`) |
 | **Agent Action Substrate**| Open Terminal (`http://open-terminal:8000`, isolated `ai` network) |
-| **Network Attachments**| `net1` (Traefik Ingress), `ai` (llama-server, llama-embed, OmniRoute, SearXNG, Firecrawl, Open Terminal), `db` (pgvector) |
+| **Network Attachments**| `net1` (Traefik Ingress), `ai` (llama-server, llama-embed, `oikb`, `memd`, SearXNG, Firecrawl, Open Terminal), `db` (pgvector) |
 | **Persistent Storage** | `/data/homelab/open-webui` (`/app/backend/data` in container) |
 
 ---
@@ -42,7 +42,8 @@ graph TD
     subgraph AI Backends & Grounding
         OWUI -->|ai network: direct inference| LlamaServer["llama-server (:8080)<br/>Qwen3.6-35B-A3B MoE"]
         OWUI -->|ai network: direct embeddings| LlamaEmbed["llama-embed (:8081)<br/>nomic-embed-text"]
-        OWUI -->|ai network: standalone proxy| OmniRoute["OmniRoute Gateway (:20128)"]
+        OWUI -->|ai network: MCP & /api/rpc| Memd["Context Vault / memd (:7811)"]
+        OWUI -->|ai network: OpenAPI tool| OIKB["oikb KB Sync (:8080)"]
         OWUI -->|ai network| Firecrawl["Firecrawl Scraper & Search (:3002)"]
         OWUI -->|ai network| SearXNG["SearXNG Search (:8080)"]
         OWUI -->|ai network| OT["Open Terminal (:8000)<br/>Remote Shell & File Workspace"]
@@ -66,7 +67,8 @@ Open WebUI acts as a pure API client, retaining a minimal memory footprint (~350
 Open WebUI operates its own self-contained conversational memory engine backed directly by PostgreSQL on `pgvector`:
 * **Native Memory Store**: User memories are stored in the `memory` table and vector-indexed directly using PostgreSQL's `pgvector` extension (`VECTOR_DB=pgvector`).
 * **Historical Memory Migration**: All legacy procedural memories and conversational facts from retired memory servers (Memlord and Hindsight) were migrated into Open WebUI via [`scripts/import-memories-to-openwebui.py`](file:///data/homelab/scripts/import-memories-to-openwebui.py), establishing Open WebUI as the consolidated conversational memory system.
-* **API Access**: Memories can be queried or managed via Open WebUI's REST API (`GET /api/v1/memories/`, `POST /api/v1/memories/query`).
+* **Cross-Client Memory (`memd`)**: Open WebUI is also integrated with [Context Vault (`memd`)](context-vault.md) via the MCP Streamable HTTP tool server (`http://memd-internal:7811/mcp`) and the `memd_memory_filter` Read/Recall Filter Function (`memd/integrations/openwebui/memd_filter.py`, Fernet-encrypted valves).
+* **API Access**: Native memories can be queried or managed via Open WebUI's REST API (`GET /api/v1/memories/`, `POST /api/v1/memories/query`).
 
 ---
 

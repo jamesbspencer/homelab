@@ -174,6 +174,9 @@ services:
       PAPERLESS_POSTGRES_DB: ${PAPERLESS_POSTGRES_DB:-paperless}
       PAPERLESS_POSTGRES_USER: ${PAPERLESS_POSTGRES_USER:-paperless}
       PAPERLESS_POSTGRES_PASSWORD: ${PAPERLESS_POSTGRES_PASSWORD}
+      MEMD_POSTGRES_DB: ${MEMD_POSTGRES_DB:-memd}
+      MEMD_POSTGRES_USER: ${MEMD_POSTGRES_USER:-memd}
+      MEMD_POSTGRES_PASSWORD: ${MEMD_POSTGRES_PASSWORD}
     volumes:
       - ./pgvector/data:/var/lib/postgresql/data
       - ./pgvector/init:/docker-entrypoint-initdb.d:ro
@@ -1214,6 +1217,129 @@ services:
       # Load balancer service (internal Nginx listens on port 80)
       - "traefik.http.services.otterwiki-vfw-svc.loadbalancer.server.port=80"
 
+  memd-fetch:
+    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd-fetch:${MEMD_VERSION:-v0.1.2}
+    container_name: memd-fetch
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    environment:
+      MEMD_FETCH_POLICY: /etc/memd-fetch/fetch.yaml
+      SSL_CERT_FILE: /etc/ssl/certs/ca-certificates-homelab.crt
+    volumes:
+      - ./memd/fetch.yaml:/etc/memd-fetch/fetch.yaml:ro
+      - ./memd/ca-bundle.crt:/etc/ssl/certs/ca-certificates-homelab.crt:ro
+    networks:
+      memd-egress: {}
+      memd-fetch-net:
+        aliases: [memd-fetch-internal]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  memd:
+    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd:${MEMD_VERSION:-v0.1.2}
+    container_name: memd
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=64m"]
+    deploy:
+      resources:
+        limits:
+          memory: 1G
+    ports:
+      - "127.0.0.1:7811:7811"
+    environment:
+      MEMD_LISTEN_HOST: "0.0.0.0"
+      MEMD_DB_HOST: pgvector
+      MEMD_DB_PORT: "5432"
+      MEMD_DB_NAME: ${MEMD_POSTGRES_DB:-memd}
+      MEMD_DB_USER: ${MEMD_POSTGRES_USER:-memd}
+      MEMD_DB_PASSWORD_FILE: /run/secrets/db_password
+      MEMD_API_TOKEN_FILE: /run/secrets/api_token
+      MEMD_FETCH_URL: http://memd-fetch-internal:8080
+      MEMD_DOCS_DIR: /docs
+      MEMD_HOOK_MIN_SIM_MEMORY: "${MEMD_HOOK_MIN_SIM_MEMORY:-0.68}"
+      MEMD_HOOK_MIN_SIM_DOC: "${MEMD_HOOK_MIN_SIM_DOC:-0.78}"
+      MEMD_EXTRA_ALLOWED_HOSTS: "${MEMD_EXTRA_ALLOWED_HOSTS:-memd-internal:7811}"
+    volumes:
+      - ./memd/docs:/docs:ro
+      - ./memd/secrets/api_token:/run/secrets/api_token:ro
+      - ./memd/secrets/db_password:/run/secrets/db_password:ro
+    networks:
+      db: {}
+      memd-fetch-net: {}
+      ai:
+        aliases: [memd-internal]
+    depends_on:
+      pgvector:
+        condition: service_healthy
+      memd-fetch:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:7811/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
+  memd-ui:
+    profiles: ["ui"]
+    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd-ui:${MEMD_VERSION:-v0.1.2}
+    container_name: memd-ui
+    user: "${PUID:-1000}:${PGID:-1000}"
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    read_only: true
+    cap_drop: [ALL]
+    tmpfs: ["/tmp:rw,noexec,nosuid,nodev,size=16m"]
+    deploy:
+      resources:
+        limits:
+          memory: 128M
+    ports:
+      - "127.0.0.1:7812:8080"
+    environment:
+      MEMD_UI_LISTEN_HOST: "0.0.0.0"
+      MEMD_UI_LISTEN_PORT: "8080"
+      MEMD_RPC_URL: http://memd-internal:7811/api/rpc
+      MEMD_API_TOKEN_FILE: /run/secrets/api_token
+    volumes:
+      - ./memd/secrets/api_token:/run/secrets/api_token:ro
+    networks:
+      - ai
+    depends_on:
+      memd:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/healthz', timeout=4).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "3" }
+
 networks:
   net1:
     name: net1
@@ -1227,6 +1353,12 @@ networks:
   paperless-internal:
     name: paperless-internal
     internal: true
+  memd-fetch-net:
+    name: memd-fetch-net
+    internal: true
+  memd-egress:
+    name: memd-egress
+    driver: bridge
   monitoring:
     name: monitoring
 

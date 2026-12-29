@@ -186,6 +186,31 @@ if [ -n "$PAPERLESS_POSTGRES_DB" ]; then
 EOSQL
 fi
 
+# Conditionally provision dedicated database & user for context-vault (memd)
+if [ -n "$MEMD_POSTGRES_DB" ]; then
+    MEMD_USER="${MEMD_POSTGRES_USER:-memd}"
+    : "${MEMD_POSTGRES_PASSWORD:?MEMD_POSTGRES_PASSWORD must be set when MEMD_POSTGRES_DB is set}"
+
+    echo "Provisioning dedicated user '$MEMD_USER' and database '$MEMD_POSTGRES_DB'..."
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
+        -v memd_user="$MEMD_USER" -v memd_pass="$MEMD_POSTGRES_PASSWORD" -v memd_db="$MEMD_POSTGRES_DB" <<-EOSQL
+        SELECT format('CREATE ROLE %I WITH LOGIN PASSWORD %L', :'memd_user', :'memd_pass')
+        WHERE NOT EXISTS (SELECT FROM pg_catalog.pg_roles WHERE rolname = :'memd_user')\gexec
+        SELECT format('ALTER ROLE %I WITH LOGIN PASSWORD %L', :'memd_user', :'memd_pass')\gexec
+        SELECT format('CREATE DATABASE %I OWNER %I TEMPLATE template0', :'memd_db', :'memd_user')
+        WHERE NOT EXISTS (SELECT FROM pg_database WHERE datname = :'memd_db')\gexec
+        SELECT format('GRANT ALL PRIVILEGES ON DATABASE %I TO %I', :'memd_db', :'memd_user')\gexec
+EOSQL
+
+    echo "Enabling vector and pgcrypto extensions on '$MEMD_POSTGRES_DB'..."
+    psql -v ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$MEMD_POSTGRES_DB" \
+        -v memd_user="$MEMD_USER" <<-EOSQL
+        CREATE EXTENSION IF NOT EXISTS vector;
+        CREATE EXTENSION IF NOT EXISTS pgcrypto;
+        SELECT format('GRANT ALL ON SCHEMA public TO %I', :'memd_user')\gexec
+EOSQL
+fi
+
 echo "pgvector initialization completed successfully."
 
 

@@ -13,6 +13,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Open WebUI** | Multi-Model Generative AI Chat Interface | `chat.spencer.lan`, `ai.spencer.lan` (:8080) | [Open WebUI Guide](open-webui.md) |
 | **Knowledge Base Sync (`oikb`)** | Incremental Open WebUI Knowledge Base Sync Daemon & OpenAPI Tool Server | `:8080` (Internal `ai` & `monitoring` networks) | [oikb Guide](oikb.md) |
 | **Open Terminal** | Sandboxed Remote Shell & Agent Substrate (OpenBao, GitHub & Gitea CLIs pre-installed) | `:8000` (Internal `ai` network) | [Open Terminal Guide](open-terminal.md) |
+| **Context Vault (`memd`)** | AI Memory Server, Hybrid Search & Policy-Checked URL Fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile), `memd-internal:7811` | [Context Vault Guide](context-vault.md) |
 | **Llama.cpp Server** | Hybrid MoE LLM Engine (--n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM Text Embeddings (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md#mounted-volumes--models) |
 | **Knowledge Search** | Vector & Full-Text Knowledge Chunk Retrieval Substrate | `knowledge.spencer.lan`, `rag.spencer.lan` (:8000) | [Knowledge Search Guide](knowledge-search.md) |
@@ -37,9 +38,11 @@ This directory contains in-depth documentation, architecture designs, configurat
 
 ## 🌐 Network Topologies
 
-1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, OtterWiki, Homepage, Glances, Grafana, Traefik API).
-2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Gitea, Paperless-ngx, Homepage, Glances).
-3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Authentik, Gitea, Paperless-ngx).
+1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Knowledge Search, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, OtterWiki, Homepage, Glances, Grafana, Traefik API).
+2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, Knowledge Search, `memd` (`memd-internal`), optional `memd-ui`, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Gitea, Paperless-ngx, Homepage, Glances).
+3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless-ngx, `memd`).
 4. **`redis`**: Dedicated caching network shared between Valkey, SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).
 5. **`paperless-internal`**: Isolated bridge network for Paperless conversion backends (`gotenberg:3000`, `tika:9998`).
-6. **Host Networking**: Utilized by `brscan-skey` (`network_mode: host`) to receive physical Brother scanner UDP button push events (port 54925) and SNMP device communication across the LAN.
+6. **`memd-fetch-net`**: Isolated internal bridge network separating `memd` from `memd-fetch` (`memd-fetch-internal:8080`).
+7. **`memd-egress`**: Dedicated outbound bridge network for `memd-fetch` so URL fetching does not share `net1` with control-plane services.
+8. **Host Networking**: Utilized by `brscan-skey` (`network_mode: host`) to receive physical Brother scanner UDP button push events (port 54925) and SNMP device communication across the LAN.

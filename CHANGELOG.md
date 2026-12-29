@@ -7,6 +7,18 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ---
 
+## [2026-12-29]
+
+### Added
+- **Context Vault (`memd`) `v0.1.2`**:
+  - Deployed `ghcr.io/jamesbspencer/memd:v0.1.2`, `memd-fetch:v0.1.2`, and optional `ui`-profile `memd-ui:v0.1.2` in [`docker-compose.yaml`](docker-compose.yaml) with hardened container settings (`read_only`, `cap_drop: [ALL]`, `no-new-privileges`, `tmpfs`, non-root `${PUID}:${PGID}`).
+  - Reused existing `pgvector` container with dedicated `memd` role and database (`vector` + `pgcrypto` extensions) and updated [`pgvector/init/01-init-databases.sh`](pgvector/init/01-init-databases.sh) for idempotent rebuilds.
+  - Added isolated `memd-fetch-net` internal network, loopback bindings (`127.0.0.1:7811`, `127.0.0.1:7812`), gitignored file-based secrets under `memd/secrets/`, local read-only docs mount (`./memd/docs:/docs:ro`), and `memd/fetch.yaml` policy (`memd/fetch.yaml.example` tracked).
+  - Integrated `memd` with Open WebUI via MCP Streamable HTTP tool server (`http://memd-internal:7811/mcp`, `MEMD_EXTRA_ALLOWED_HOSTS=memd-internal:*`) and the read/recall Filter Function (`memd_memory_filter`, Fernet-encrypted valves).
+  - Updated [`scripts/homelab-backup.sh`](scripts/homelab-backup.sh), [`.env.example`](.env.example), [`.gitignore`](.gitignore), [`docs/context-vault.md`](docs/context-vault.md), [`docs/README.md`](docs/README.md), [`README.md`](README.md), and [`AGENTS.md`](AGENTS.md).
+
+---
+
 ## [2026-12-21]
 
 ### Added
