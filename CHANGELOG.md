@@ -9,6 +9,11 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ## [2026-12-29]
 
+### Changed
+- **Context Vault (`memd`) upgraded to `v0.1.3`**:
+  - Upgraded `memd`, `memd-fetch`, and `memd-ui` to `v0.1.3` (incorporating upstream fixes for issues #27–#32: Open WebUI ephemeral multi-turn recall, `memd-fetch` IP fallback / host parsing / redirect hardening, `SSL_CERT_FILE` docs, and reported version string).
+  - Updated [`memd/integrations/openwebui/memd_filter.py`](memd/integrations/openwebui/memd_filter.py), [`memd/fetch.yaml.example`](memd/fetch.yaml.example), and the installed Open WebUI `memd_memory_filter` function.
+
 ### Added
 - **Context Vault (`memd`) `v0.1.2`**:
   - Deployed `ghcr.io/jamesbspencer/memd:v0.1.2`, `memd-fetch:v0.1.2`, and optional `ui`-profile `memd-ui:v0.1.2` in [`docker-compose.yaml`](docker-compose.yaml) with hardened container settings (`read_only`, `cap_drop: [ALL]`, `no-new-privileges`, `tmpfs`, non-root `${PUID}:${PGID}`).
