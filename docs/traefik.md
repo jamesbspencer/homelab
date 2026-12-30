@@ -39,6 +39,7 @@ flowchart TD
         Router -->|push.spencer.lan| NtfyUI[ntfy Alerts :80]
         Router -->|git.spencer.lan| GiteaUI[Gitea :3000]
         Router -->|vfw.wiki.spencer.lan| OtterVFW[OtterWiki VFW :80]
+        Router -->|memd.spencer.lan /mcp, /api/rpc| Memd[Context Vault memd :7811]
         Router -->|home.spencer.lan| HomepageUI[Homepage :3000]
         Router -->|traefik.spencer.lan| TraefikDash[Traefik Dashboard :internal]
     end

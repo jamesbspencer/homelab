@@ -13,6 +13,19 @@ http:
         scheme: https
         permanent: true
 
+    lan-only:
+      ipAllowList:
+        sourceRange:
+          - "127.0.0.1/32"
+          - "10.0.0.0/8"
+          - "172.16.0.0/12"
+          - "192.168.0.0/16"
+
+    memd-ratelimit:
+      rateLimit:
+        average: 60
+        burst: 120
+
     crowdsec-bouncer:
       plugin:
         crowdsec-bouncer:

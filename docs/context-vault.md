@@ -8,7 +8,7 @@ Self-hosted AI memory server ([`jamesbspencer/context-vault`](https://github.com
 
 | Container | Image | Role | Binding / Networks |
 | :--- | :--- | :--- | :--- |
-| `memd` | `ghcr.io/jamesbspencer/memd:v0.1.3` | MCP Streamable HTTP (`/mcp`), JSON-RPC (`/api/rpc`), local ONNX CPU embeddings (`BAAI/bge-small-en-v1.5`, zero VRAM, offline) | `127.0.0.1:7811:7811`; `db`, `memd-fetch-net`, `ai` (alias `memd-internal`) |
+| `memd` | `ghcr.io/jamesbspencer/memd:v0.1.3` | MCP Streamable HTTP (`/mcp`), JSON-RPC (`/api/rpc`), local ONNX CPU embeddings (`BAAI/bge-small-en-v1.5`, zero VRAM, offline) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`); `127.0.0.1:7811:7811`; `traefik-memd`, `db`, `memd-fetch-net`, `ai` (alias `memd-internal`) |
 | `memd-fetch` | `ghcr.io/jamesbspencer/memd-fetch:v0.1.3` | Policy-checked URL fetcher & Markdown/PDF extractor (`trafilatura`, `pypdf`) | internal `:8080`; `memd-fetch-net` (alias `memd-fetch-internal`), `memd-egress` |
 | `memd-ui` *(profile `ui`)* | `ghcr.io/jamesbspencer/memd-ui:v0.1.3` | Optional read-only audit web UI proxying read-only RPC ops | `127.0.0.1:7812:8080`; `ai` |
 
@@ -23,7 +23,7 @@ All three containers run as non-root `${PUID:-1000}:${PGID:-1000}` with `read_on
   - `memd/secrets/api_token` — Bearer token for `/mcp`, `/api/rpc`, and `memd-ui`.
   - `memd/secrets/db_password` — Password for the `memd` PostgreSQL role (mirrored in `MEMD_POSTGRES_PASSWORD` inside `.env`).
 - **Fetch policy**: `memd/fetch.yaml` (gitignored, mode `0640`; template in [`memd/fetch.yaml.example`](../memd/fetch.yaml.example)). Blocks loopback, link-local, metadata, and private/Docker CIDRs by default; explicitly allowlists unauthenticated Gitea LAN hosts (`git.spencer.lan`, `gitea.spencer.lan`). Authentik ForwardAuth and login-gated UIs (`knowledge`, `rag`, `home`, `docs`, `paperless`, `vfw.wiki`) are intentionally excluded and should be ingested via `memd_ingest_local` (`/docs:ro`) or `oikb`. `memd-fetch` mounts a combined CA bundle (`memd/ca-bundle.crt`, gitignored) via `SSL_CERT_FILE` so Traefik's self-signed wildcard certificates verify cleanly. Changes require restarting `memd-fetch`.
-- **Environment variables**: `MEMD_IMAGE_PREFIX`, `MEMD_VERSION` (`v0.1.3`), `MEMD_POSTGRES_DB`/`_USER`/`_PASSWORD`, `MEMD_EXTRA_ALLOWED_HOSTS` (`memd-internal:7811`), `MEMD_HOOK_MIN_SIM_MEMORY` (`0.68`), `MEMD_HOOK_MIN_SIM_DOC` (`0.78`).
+- **Environment variables**: `MEMD_IMAGE_PREFIX`, `MEMD_VERSION` (`v0.1.3`), `MEMD_POSTGRES_DB`/`_USER`/`_PASSWORD`, `MEMD_EXTRA_ALLOWED_HOSTS` (`memd-internal:7811,memd.spencer.lan,memd.spencer.lan:443`), `MEMD_HOOK_MIN_SIM_MEMORY` (`0.68`), `MEMD_HOOK_MIN_SIM_DOC` (`0.78`).
 - **Trust & split-brain notes**: Recalled content is injected by `memd_filter.py` as `role: "system"`; only ingest trusted documents and keep `ENABLE_SIGNUP=False` in Open WebUI. Open WebUI's native `ENABLE_MEMORIES=True` remains separate from `memd` (cross-client memories live in `memd`, while `oikb`/`knowledge-search` handle Gitea KBs).
 - **Local read-only documents**: `memd/docs/` mounted at `/docs:ro` for `memd_ingest_local`.
 
@@ -51,8 +51,35 @@ ssh -L 7812:127.0.0.1:7812 <host>
    - URL: `http://memd-internal:7811/mcp`
    - Auth: Bearer token (`memd/secrets/api_token`)
    - Header: `X-Memd-Client: open-webui`
-   - Requires `MEMD_EXTRA_ALLOWED_HOSTS=memd-internal:7811` on `memd` to pass DNS-rebinding checks.
+   - Requires `MEMD_EXTRA_ALLOWED_HOSTS` to include `memd-internal:7811` (and `memd.spencer.lan,memd.spencer.lan:443` for LAN HTTPS clients) to pass DNS-rebinding checks.
 2. **Read/Recall Filter Function**: Source stored at `memd/integrations/openwebui/memd_filter.py` and installed in Open WebUI as `memd_memory_filter` (active, non-global by default) with encrypted valves pointing to `http://memd-internal:7811/api/rpc`. Toggle **Global** on in **Admin → Functions** or attach per-model as needed.
+
+---
+
+## Remote / LAN Antigravity CLI Access
+
+Traefik exposes **only** `/mcp` and `/api/rpc` at `https://memd.spencer.lan` over the isolated `traefik-memd` bridge network (protected by `lan-only@file` IP allowlist, `memd-ratelimit@file`, TLS, and Bearer auth; **no** Authentik ForwardAuth; `memd-ui` stays strictly loopback-only on `127.0.0.1:7812`).
+
+Prerequisites on the remote client:
+1. **LAN DNS**: Ensure `memd.spencer.lan` resolves to the homelab host IP (add an A record on your LAN DNS / OpenWrt `dnsmasq` if not already present).
+2. **Self-signed TLS trust**: `*.spencer.lan` uses Traefik's self-signed wildcard certificate (`traefik/certs/cert.pem`). Copy and trust `cert.pem` on the remote host (e.g. `/usr/local/share/ca-certificates/` + `update-ca-certificates`, macOS Keychain, or `NODE_EXTRA_CA_CERTS` / `SSL_CERT_FILE`).
+3. **No trailing slash / headless clients**: Use `https://memd.spencer.lan/mcp` (without a trailing slash — `/mcp/` is not routed). Browser/webview clients that send `Origin: https://memd.spencer.lan` will be rejected (`403`) by `memd`'s origin check; headless MCP CLI clients work without `Origin`.
+
+Configure Antigravity's `mcp_config.json` (e.g. `~/.gemini/config/mcp_config.json` or `.agents/mcp_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "memd": {
+      "serverUrl": "https://memd.spencer.lan/mcp",
+      "headers": {
+        "Authorization": "Bearer <token from memd/secrets/api_token>",
+        "X-Memd-Client": "antigravity"
+      }
+    }
+  }
+}
+```
 
 ---
 

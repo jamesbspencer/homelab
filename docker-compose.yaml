@@ -8,6 +8,7 @@ services:
      - 443:443
     networks:
       - net1
+      - traefik-memd
     volumes:
       - ./traefik/traefik.yml:/etc/traefik/traefik.yml
       - ./traefik/dynamic.yml:/etc/traefik/dynamic.yml
@@ -29,7 +30,8 @@ services:
       retries: 3
       start_period: 10s
     depends_on:
-      - crowdsec
+      crowdsec:
+        condition: service_healthy
 
   crowdsec:
     image: crowdsecurity/crowdsec:${CROWDSEC_VERSION:-v1.8.3}
@@ -1277,12 +1279,13 @@ services:
       MEMD_DOCS_DIR: /docs
       MEMD_HOOK_MIN_SIM_MEMORY: "${MEMD_HOOK_MIN_SIM_MEMORY:-0.68}"
       MEMD_HOOK_MIN_SIM_DOC: "${MEMD_HOOK_MIN_SIM_DOC:-0.78}"
-      MEMD_EXTRA_ALLOWED_HOSTS: "${MEMD_EXTRA_ALLOWED_HOSTS:-memd-internal:7811}"
+      MEMD_EXTRA_ALLOWED_HOSTS: "${MEMD_EXTRA_ALLOWED_HOSTS:-memd-internal:7811,memd.spencer.lan,memd.spencer.lan:443}"
     volumes:
       - ./memd/docs:/docs:ro
       - ./memd/secrets/api_token:/run/secrets/api_token:ro
       - ./memd/secrets/db_password:/run/secrets/db_password:ro
     networks:
+      traefik-memd: {}
       db: {}
       memd-fetch-net: {}
       ai:
@@ -1298,6 +1301,16 @@ services:
       timeout: 5s
       retries: 3
       start_period: 60s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-memd"
+      # Local LAN HTTPS API route (isolated traefik-memd net, LAN-only IP allowlist, rate limit, Bearer auth)
+      - "traefik.http.routers.memd.rule=Host(`memd.spencer.lan`) && (Path(`/mcp`) || Path(`/api/rpc`))"
+      - "traefik.http.routers.memd.entrypoints=websecure"
+      - "traefik.http.routers.memd.tls=true"
+      - "traefik.http.routers.memd.middlewares=lan-only@file,memd-ratelimit@file"
+      - "traefik.http.routers.memd.service=memd-svc"
+      - "traefik.http.services.memd-svc.loadbalancer.server.port=7811"
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }
@@ -1358,6 +1371,9 @@ networks:
     internal: true
   memd-egress:
     name: memd-egress
+    driver: bridge
+  traefik-memd:
+    name: traefik-memd
     driver: bridge
   monitoring:
     name: monitoring

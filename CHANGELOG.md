@@ -10,6 +10,10 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ## [2026-12-29]
 
 ### Changed
+- **Context Vault (`memd`) LAN HTTPS ingress (`https://memd.spencer.lan`)**:
+  - Isolated `memd` ↔ `traefik` on a dedicated `traefik-memd` bridge network (keeping `memd` off `net1`), exposing only `/mcp` and `/api/rpc` over TLS with `lan-only@file` IP allowlist, `memd-ratelimit@file`, and Bearer auth (no Authentik ForwardAuth; `memd-ui` stays loopback-only on `127.0.0.1:7812`).
+  - Hardened `traefik` (`checkNewVersion: false`, `depends_on: crowdsec: condition: service_healthy`) and expanded `MEMD_EXTRA_ALLOWED_HOSTS` to `memd-internal:7811,memd.spencer.lan,memd.spencer.lan:443`.
+  - Documented remote Antigravity CLI setup (LAN DNS, self-signed TLS trust, no trailing slash, `Origin` note) in [`docs/context-vault.md`](docs/context-vault.md) and synced [`docs/traefik.md`](docs/traefik.md), [`README.md`](README.md), [`docs/README.md`](docs/README.md), and [`AGENTS.md`](AGENTS.md).
 - **Context Vault (`memd`) upgraded to `v0.1.3`**:
   - Upgraded `memd`, `memd-fetch`, and `memd-ui` to `v0.1.3` (incorporating upstream fixes for issues #27–#32: Open WebUI ephemeral multi-turn recall, `memd-fetch` IP fallback / host parsing / redirect hardening, `SSL_CERT_FILE` docs, and reported version string).
   - Updated [`memd/integrations/openwebui/memd_filter.py`](memd/integrations/openwebui/memd_filter.py), [`memd/fetch.yaml.example`](memd/fetch.yaml.example), and the installed Open WebUI `memd_memory_filter` function.
