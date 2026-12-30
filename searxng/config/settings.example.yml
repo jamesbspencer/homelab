@@ -21,3 +21,11 @@ search:
   formats:
     - html
     - json
+
+# Bing and Yahoo are disabled by default upstream. Enabled for redundancy, since
+# DuckDuckGo (CAPTCHA) and Google CSE (timeouts) can both fail at the same time.
+engines:
+  - name: bing
+    disabled: false
+  - name: yahoo
+    disabled: false

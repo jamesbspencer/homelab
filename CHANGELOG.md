@@ -7,6 +7,20 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ---
 
+## [2026-12-30]
+
+### Changed
+- **Open WebUI upgraded `v0.14.0 → v0.14.3`**:
+  - Pulled the current `ghcr.io/open-webui/open-webui:main` image (includes upstream security fixes) and applied six automatic Alembic schema migrations to the `openwebui` database.
+  - Updated the version reference in [`docs/open-webui.md`](docs/open-webui.md).
+
+### Fixed
+- **Open WebUI web search**:
+  - Enabled the `bing` and `yahoo` engines in SearXNG; the default engines (DuckDuckGo, Google CSE) were both failing, leaving searches with no results.
+  - Raised the `llama-embed` batch size from 512 to 2048 tokens (`-b 2048 -ub 2048`) in [`docker-compose.yaml`](docker-compose.yaml); chunks over 512 tokens returned HTTP 500, which failed web search and some Knowledge Base files.
+
+---
+
 ## [2026-12-29]
 
 ### Changed

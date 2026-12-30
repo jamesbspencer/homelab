@@ -29,6 +29,7 @@ graph LR
 * **Formats**: Enabled `json` and `html` under `search.formats` to allow programmatic API queries from agents.
 * **Valkey Integration**: Configured with `valkey://valkey:6379/0`.
 * **Port**: Bound to internal port `8080`.
+* **Engines**: `bing` and `yahoo` are explicitly enabled (off by default upstream) so searches still return results when DuckDuckGo (CAPTCHA) and Google CSE (timeouts) both fail.
 
 ### 2. `searxng/config/limiter.toml`
 * Configures rate-limiting and bot-protection thresholds.

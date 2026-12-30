@@ -10,7 +10,7 @@ This document provides architecture specifications, integration details, configu
 |---|---|
 | **Service Name** | `open-webui` |
 | **Container Name** | `open-webui` |
-| **Image** | `ghcr.io/open-webui/open-webui:main` (v0.13.0+) |
+| **Image** | `ghcr.io/open-webui/open-webui:main` (v0.14.3) |
 | **Role** | Multi-Model Generative AI Chat & Agent Client Interface |
 | **Routing Domains** | `https://chat.spencer.lan` (Primary), `https://ai.spencer.lan` (Legacy Alias), `https://${OPENWEBUI_PUBLIC_DOMAIN}` |
 | **Internal Port** | `8080` |
@@ -31,7 +31,7 @@ This document provides architecture specifications, integration details, configu
 ```mermaid
 graph TD
     User["User Client / Browser"] -->|HTTPS :443| Traefik["Traefik Reverse Proxy<br/>(chat.spencer.lan & ai.spencer.lan)"]
-    Traefik -->|Forward :8080| OWUI["Open WebUI (v0.13.0+)<br/>ghcr.io/open-webui/open-webui:main"]
+    Traefik -->|Forward :8080| OWUI["Open WebUI (v0.14.3)<br/>ghcr.io/open-webui/open-webui:main"]
 
     subgraph Storage & Data
         OWUI -->|db network: core state| PG["pgvector (PostgreSQL 16)<br/>openwebui DB (relational)"]
