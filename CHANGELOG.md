@@ -14,8 +14,11 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Upgraded `memd`, `memd-fetch`, and `memd-ui` in [`docker-compose.yaml`](docker-compose.yaml) and [`.env.example`](.env.example). Upstream fixes include deadlocks under simultaneous prompts and searches, stricter secret detection, and NAT64 blocking in `memd-fetch`.
   - Applied schema migrations `010`–`013` (users/teams/tokens, per-user inbox and session keys, typed links). The existing `api_token` now authenticates as the bootstrap admin; no client credential changes.
   - Added MCP tools `memd_neighbors`, `memd_ingest_repo`, and `memd_ingest_wiki`.
-  - Updated [`memd/integrations/openwebui/memd_filter.py`](memd/integrations/openwebui/memd_filter.py) to `0.2.0` (no behavior change).
+  - Updated [`memd/integrations/openwebui/memd_filter.py`](memd/integrations/openwebui/memd_filter.py) to `0.2.0` (no behavior change; paste it into Open WebUI **Admin → Functions** to apply).
   - Rolling back to `v0.1.3` requires restoring the pre-upgrade database; see [`docs/context-vault.md`](docs/context-vault.md).
+
+### Fixed
+- Corrected the `memd` database restore steps in [`docs/backup-restore.md`](docs/backup-restore.md), which failed on extension ownership.
 
 ---
 

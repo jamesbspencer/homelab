@@ -90,7 +90,24 @@ gunzip -c "${SNAP}/postgres/${DB}.sql.gz" | docker exec -i pgvector psql -U post
 docker compose start "$SERVICE"
 ```
 
-*(For `openwebui_knowledge`, set `OWNER "openwebui"` and ensure `CREATE EXTENSION IF NOT EXISTS vector;` before importing. For `memd`, use `TEMPLATE template0`, enable both `vector` and `pgcrypto` as `postgres`, then restore as `-U memd` or reassign ownership.)*
+*(For `openwebui_knowledge`, set `OWNER "openwebui"` and ensure `CREATE EXTENSION IF NOT EXISTS vector;` before importing. For `memd`, follow the steps below instead.)*
+
+**`memd`:** the extensions belong to `postgres` and the tables to `memd`, so create the extensions first, then restore as `memd` without the dump's extension comments (otherwise it stops with `must be owner of extension`):
+
+```bash
+(
+set -euo pipefail
+docker compose --profile ui stop memd-ui memd
+docker exec pgvector psql -U postgres -v ON_ERROR_STOP=1 \
+  -c 'DROP DATABASE IF EXISTS memd' \
+  -c 'CREATE DATABASE memd OWNER memd TEMPLATE template0'
+docker exec pgvector psql -U postgres -d memd -v ON_ERROR_STOP=1 \
+  -c 'CREATE EXTENSION vector' -c 'CREATE EXTENSION pgcrypto'
+gunzip -c "${SNAP}/postgres/memd.sql.gz" | sed '/^COMMENT ON EXTENSION /d' \
+  | docker exec -i pgvector psql -U memd -d memd -v ON_ERROR_STOP=1
+docker compose --profile ui up -d memd memd-ui
+)
+```
 
 ### 2. Restore Traefik TLS Certificates & ACME State
 
