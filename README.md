@@ -18,7 +18,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](docs/context-vault.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
-| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking & Firecrawl web search; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
+| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search & `memd` MCP gateway; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
 | **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
 | **Firecrawl Stack** | Web scraper, crawler, and search backend | `http://firecrawl:3002` (Internal `ai` network) | [Firecrawl Guide](docs/firecrawl.md) |
@@ -126,6 +126,7 @@ flowchart TB
     Memd -->|Vectors & Memories| PGVector
     LiteLLM -->|Keys & Spend| PGVector
     LiteLLM -->|/v2/search| Firecrawl
+    LiteLLM -->|/mcp| Memd
     Memd -->|URL Fetch| MemdFetch
     SearXNG -->|Result Cache| Valkey
     Firecrawl -->|Rate Limiting| Valkey
@@ -187,7 +188,7 @@ flowchart TB
 │   ├── requirements.txt     # FastAPI, Uvicorn, asyncpg & httpx dependencies
 │   ├── main.py              # Asynchronous search, RRF & vector retrieval service
 │   └── static/              # Modern single-page web UI (HTML/JS/CSS)
-├── litellm/                 # LiteLLM gateway model catalog (config.yaml)
+├── litellm/                 # LiteLLM gateway models, search & MCP config (config.yaml)
 ├── llama/                   # llama.cpp persistent model weights and router presets
 │   ├── models/              # Downloaded GGUF weights (Qwen3.6, Qwen3 Coder, nomic-embed)
 │   └── presets.ini          # Router presets defining context, offloading and GPU layers

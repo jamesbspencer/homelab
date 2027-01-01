@@ -16,7 +16,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Context Vault (`memd`)** | AI Memory Server, Hybrid Search & Policy-Checked URL Fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](context-vault.md) |
 | **Llama.cpp Server** | Hybrid MoE LLM Engine (--n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM Text Embeddings (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md#mounted-volumes--models) |
-| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking & Firecrawl web search; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](litellm.md) |
+| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search & `memd` MCP gateway; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](litellm.md) |
 | **Knowledge Search** | Vector & Full-Text Knowledge Chunk Retrieval Substrate | `knowledge.spencer.lan`, `rag.spencer.lan` (:8000) | [Knowledge Search Guide](knowledge-search.md) |
 | **pgvector** | Unified Vector & Relational Database | `:5432` (Internal `db` network) | [pgvector Guide](pgvector.md) |
 | **Firecrawl Stack** | Web Scraper, Crawler & Search | `:3002` (Internal `ai` & `redis` networks) | [Firecrawl Guide](firecrawl.md) |

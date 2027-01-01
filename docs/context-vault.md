@@ -56,6 +56,14 @@ ssh -L 7812:127.0.0.1:7812 <host>
 
 ---
 
+## LiteLLM MCP Gateway
+
+[LiteLLM](litellm.md#context-vault-memory-mcp) exposes a subset of `memd` tools at `https://llm.spencer.lan/memd/mcp` to LiteLLM keys granted `memd`. It connects to `http://memd-internal:7811/mcp` with the bootstrap admin token and the header `X-Memd-Client: litellm`.
+
+When rotating `memd/secrets/api_token`, also update `MEMD_API_TOKEN` in `.env` and run `docker compose up -d --no-deps litellm`.
+
+---
+
 ## Remote / LAN Antigravity CLI Access
 
 Traefik exposes **only** `/mcp` and `/api/rpc` at `https://memd.spencer.lan` over the isolated `traefik-memd` bridge network (protected by `lan-only@file` IP allowlist, `memd-ratelimit@file`, TLS, and Bearer auth; **no** Authentik ForwardAuth; `memd-ui` stays strictly loopback-only on `127.0.0.1:7812`).

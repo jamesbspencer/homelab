@@ -31,6 +31,28 @@ search_tools:
       api_base: http://firecrawl:3002/v2
       api_key: os.environ/FIRECRAWL_API_KEY
 
+# MCP gateway: Context Vault memories at /memd/mcp.
+# The upstream token is the memd admin token, so keep allowed_tools an explicit list.
+mcp_servers:
+  memd:
+    url: http://memd-internal:7811/mcp
+    transport: http
+    auth_type: bearer_token
+    auth_value: os.environ/MEMD_API_TOKEN
+    static_headers:
+      X-Memd-Client: litellm
+    allowed_tools:
+      - memd_search
+      - memd_get
+      - memd_neighbors
+      - memd_list
+      - memd_save
+      - memd_update
+      - memd_forget
+      - memd_doc_search
+      - memd_doc_get
+      - memd_doc_list
+
 litellm_settings:
   drop_params: true
   num_retries: 1
@@ -42,4 +64,6 @@ general_settings:
   # Admin UI sign-in requires a named account; the master key is for API use only
   disable_env_credential_login: true
   store_model_in_db: false
+  # Without this, keys with no MCP permissions can reach every MCP server
+  require_key_mcp_access_defined: true
   store_prompts_in_spend_logs: false

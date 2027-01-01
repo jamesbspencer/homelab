@@ -16,6 +16,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Created a new `litellm` database on `pgvector`; the November 2026 data was not restored.
   - Added [`docs/litellm.md`](docs/litellm.md), a Homepage tile, and `LITELLM_VERSION` / `LITELLM_SALT_KEY` in [`.env.example`](.env.example).
   - Added the `firecrawl-search` tool, which serves web search at `/v1/search/firecrawl-search` through the self-hosted Firecrawl stack.
+  - Connected Context Vault (`memd`) as an MCP server at `https://llm.spencer.lan/memd/mcp`, limited to 10 search, read, save, update, and forget tools. Keys need an explicit `memd` grant (`require_key_mcp_access_defined: true`). Added `MEMD_API_TOKEN` to [`.env.example`](.env.example).
 
 ### Changed
 - **Context Vault (`memd`) upgraded `v0.1.3 → v0.2.0`**:

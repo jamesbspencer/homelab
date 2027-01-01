@@ -7,7 +7,7 @@ LiteLLM provides an OpenAI-compatible gateway with virtual keys and spend tracki
 * **Container / Image**: `litellm`, `ghcr.io/berriai/litellm:${LITELLM_VERSION:-v1.116.0}` (pinned; review security advisories before changing it)
 * **API**: `https://llm.spencer.lan/v1` (LAN) or `http://litellm:4000/v1` (`ai` network)
 * **Admin UI**: `https://llm.spencer.lan/ui` (sign in with a named account; the master key cannot be used here because `disable_env_credential_login: true`)
-* **Networks**: `net1` (Traefik), `ai` (`llama-server`, `firecrawl`), `db` (`pgvector`)
+* **Networks**: `net1` (Traefik), `ai` (`llama-server`, `firecrawl`, `memd`), `db` (`pgvector`)
 * **Access**: `lan-only@file` IP allowlist plus LiteLLM Bearer keys. No Authentik ForwardAuth, no public route and no host port.
 
 ## Models
@@ -39,6 +39,36 @@ curl -k https://llm.spencer.lan/v1/search/firecrawl-search \
 * Every key can use the tool unless its `object_permission.search_tools` list restricts it.
 * This is search only: LiteLLM has no Firecrawl scrape or crawl provider, and models do not search automatically during chat.
 
+## Context Vault Memory (MCP)
+
+LiteLLM's MCP gateway exposes [Context Vault (`memd`)](context-vault.md) at `https://llm.spencer.lan/memd/mcp` (`mcp_servers` in [`litellm/config.yaml`](../litellm/config.yaml)). Clients use a LiteLLM key and never see the `memd` token.
+
+Keys have no MCP access by default (`require_key_mcp_access_defined: true`). Grant `memd` when creating a key:
+
+```bash
+curl -k https://llm.spencer.lan/key/generate \
+  -H "Authorization: Bearer $LITELLM_MASTER_KEY" -H 'Content-Type: application/json' \
+  -d '{"key_alias": "my-client", "models": ["qwen3-coder-30b-a3b"], "object_permission": {"mcp_servers": ["memd"]}}'
+```
+
+Then point an MCP client at it:
+
+```json
+{
+  "mcpServers": {
+    "memd": {
+      "url": "https://llm.spencer.lan/memd/mcp",
+      "headers": { "Authorization": "Bearer <litellm key>" }
+    }
+  }
+}
+```
+
+* **Tools**: `memd_search`, `memd_get`, `memd_neighbors`, `memd_list`, `memd_save`, `memd_update`, `memd_forget`, `memd_doc_search`, `memd_doc_get`, `memd_doc_list`. Names are listed with a `memd-` prefix (`memd-memd_search`). Other tools, including ingestion, require connecting to `memd` directly.
+* **Shared identity**: LiteLLM uses the `memd` admin token, so every granted key reads and edits the same memories. Keep `allowed_tools` an explicit list so that new `memd` tools are not exposed by an upgrade.
+* **Logging**: LiteLLM records tool arguments, including search queries and the text of saved memories, in `LiteLLM_SpendLogs` metadata. `store_prompts_in_spend_logs: false` does not prevent this. Tool results are not stored.
+* **Not automatic**: models do not recall memories during chat unless the client uses the MCP tools.
+
 ## Environment
 
 | Variable | Purpose |
@@ -46,6 +76,7 @@ curl -k https://llm.spencer.lan/v1/search/firecrawl-search \
 | `LITELLM_MASTER_KEY` | Admin API key (not accepted for UI sign-in) |
 | `LITELLM_SALT_KEY` | Encrypts credentials stored in the database. Do not change it after storing any; back it up with `.env` |
 | `FIRECRAWL_API_KEY` | Required by LiteLLM's Firecrawl provider; the local Firecrawl does not check it (default `homelab-local`) |
+| `MEMD_API_TOKEN` | `memd` Bearer token; must match `memd/secrets/api_token` |
 | `LITELLM_POSTGRES_DB` / `_USER` / `_PASSWORD` | Dedicated `litellm` database and role on `pgvector` |
 
 ## Operations
