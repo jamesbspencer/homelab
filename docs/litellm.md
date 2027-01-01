@@ -7,7 +7,7 @@ LiteLLM provides an OpenAI-compatible gateway with virtual keys and spend tracki
 * **Container / Image**: `litellm`, `ghcr.io/berriai/litellm:${LITELLM_VERSION:-v1.116.0}` (pinned; review security advisories before changing it)
 * **API**: `https://llm.spencer.lan/v1` (LAN) or `http://litellm:4000/v1` (`ai` network)
 * **Admin UI**: `https://llm.spencer.lan/ui` (sign in with a named account; the master key cannot be used here because `disable_env_credential_login: true`)
-* **Networks**: `net1` (Traefik), `ai` (`llama-server`), `db` (`pgvector`)
+* **Networks**: `net1` (Traefik), `ai` (`llama-server`, `firecrawl`), `db` (`pgvector`)
 * **Access**: `lan-only@file` IP allowlist plus LiteLLM Bearer keys. No Authentik ForwardAuth, no public route and no host port.
 
 ## Models
@@ -24,12 +24,28 @@ Defined in [`litellm/config.yaml`](../litellm/config.yaml), which must match the
 
 Models are managed in the config file (`store_model_in_db: false`). Prompt and response text is not stored in spend logs (`store_prompts_in_spend_logs: false`).
 
+## Web Search
+
+The `firecrawl-search` tool (`search_tools` in [`litellm/config.yaml`](../litellm/config.yaml)) sends searches to the self-hosted [Firecrawl](firecrawl.md) stack:
+
+```bash
+curl -k https://llm.spencer.lan/v1/search/firecrawl-search \
+  -H "Authorization: Bearer $LITELLM_API_KEY" -H 'Content-Type: application/json' \
+  -d '{"query": "traefik docs", "max_results": 3}'
+```
+
+* Keep `api_base: http://firecrawl:3002/v2` set. Without it, LiteLLM calls the Firecrawl cloud API.
+* Each result's `snippet` holds the scraped page as markdown by default, so responses can be long. Limit them with `max_results`.
+* Every key can use the tool unless its `object_permission.search_tools` list restricts it.
+* This is search only: LiteLLM has no Firecrawl scrape or crawl provider, and models do not search automatically during chat.
+
 ## Environment
 
 | Variable | Purpose |
 |---|---|
 | `LITELLM_MASTER_KEY` | Admin API key (not accepted for UI sign-in) |
 | `LITELLM_SALT_KEY` | Encrypts credentials stored in the database. Do not change it after storing any; back it up with `.env` |
+| `FIRECRAWL_API_KEY` | Required by LiteLLM's Firecrawl provider; the local Firecrawl does not check it (default `homelab-local`) |
 | `LITELLM_POSTGRES_DB` / `_USER` / `_PASSWORD` | Dedicated `litellm` database and role on `pgvector` |
 
 ## Operations

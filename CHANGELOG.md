@@ -15,6 +15,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Disabled shared-credential Admin UI sign-in (`disable_env_credential_login: true`) in favor of a named admin account.
   - Created a new `litellm` database on `pgvector`; the November 2026 data was not restored.
   - Added [`docs/litellm.md`](docs/litellm.md), a Homepage tile, and `LITELLM_VERSION` / `LITELLM_SALT_KEY` in [`.env.example`](.env.example).
+  - Added the `firecrawl-search` tool, which serves web search at `/v1/search/firecrawl-search` through the self-hosted Firecrawl stack.
 
 ### Changed
 - **Context Vault (`memd`) upgraded `v0.1.3 → v0.2.0`**:

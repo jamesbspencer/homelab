@@ -433,6 +433,7 @@ services:
       - LITELLM_SALT_KEY=${LITELLM_SALT_KEY}
       - DATABASE_URL=postgresql://${LITELLM_POSTGRES_USER:-litellm}:${LITELLM_POSTGRES_PASSWORD}@pgvector:5432/${LITELLM_POSTGRES_DB:-litellm}
       - LLAMA_SERVER_API_KEY=${LLAMA_SERVER_API_KEY:-llama-local}
+      - FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-homelab-local}
       - PROXY_BASE_URL=https://llm.spencer.lan
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     deploy:

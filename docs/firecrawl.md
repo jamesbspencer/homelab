@@ -13,6 +13,7 @@ Firecrawl is an open-source web scraping, crawling, and search engine converting
 ```mermaid
 graph TD
     Clients[Open WebUI / Antigravity] -->|POST /v1/scrape<br/>POST /v1/crawl| Firecrawl[Firecrawl :3002]
+    LiteLLM[LiteLLM] -->|POST /v2/search| Firecrawl
     
     subgraph Firecrawl Stack
         Firecrawl -->|Playwright Engine| Playwright[Playwright Service :3000]

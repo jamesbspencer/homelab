@@ -22,6 +22,15 @@ model_list:
       max_input_tokens: 65536
       max_output_tokens: 8192
 
+# Web search via the self-hosted Firecrawl stack (POST /v1/search/firecrawl-search).
+# Keep api_base set: without it LiteLLM calls the Firecrawl cloud API.
+search_tools:
+  - search_tool_name: firecrawl-search
+    litellm_params:
+      search_provider: firecrawl
+      api_base: http://firecrawl:3002/v2
+      api_key: os.environ/FIRECRAWL_API_KEY
+
 litellm_settings:
   drop_params: true
   num_retries: 1
