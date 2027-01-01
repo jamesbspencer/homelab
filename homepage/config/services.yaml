@@ -23,6 +23,12 @@
         description: "OpenAI-Compatible Gateway to llama-server"
         server: local-docker
         container: litellm
+    - LiteLLM Lens:
+        icon: mdi-chart-timeline
+        href: https://lens.spencer.lan/ui/
+        description: "Request & Agent Tracing for the LiteLLM Gateway"
+        server: local-docker
+        container: lens
     - Llama.cpp Embeddings:
         icon: mdi-vector-point
         href: https://chat.spencer.lan

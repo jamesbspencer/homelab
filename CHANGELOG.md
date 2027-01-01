@@ -17,6 +17,11 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added [`docs/litellm.md`](docs/litellm.md), a Homepage tile, and `LITELLM_VERSION` / `LITELLM_SALT_KEY` in [`.env.example`](.env.example).
   - Added the `firecrawl-search` tool, which serves web search at `/v1/search/firecrawl-search` through the self-hosted Firecrawl stack.
   - Connected Context Vault (`memd`) as an MCP server at `https://llm.spencer.lan/memd/mcp`, limited to 10 search, read, save, update, and forget tools. Keys need an explicit `memd` grant (`require_key_mcp_access_defined: true`). Added `MEMD_API_TOKEN` to [`.env.example`](.env.example).
+- **LiteLLM Lens (`lens`, `lens-clickhouse`)**:
+  - Deployed Lens `0.15.0` with ClickHouse at `https://lens.spencer.lan` (LAN-only), recording timing, tokens, cost, and errors for LiteLLM requests, with 14-day retention.
+  - Prompt and response text is left out of gateway records (`turn_off_message_logging: true`), and Lens analysis is disabled to avoid `llama-server` model swaps.
+  - Added a `lens.spencer.lan` entry in OpenWrt `dnsmasq` (`dhcp`).
+  - Added [`docs/lens.md`](docs/lens.md), a Homepage tile, the internal `lens-storage` network, and `LENS_*` / `LITELLM_LENS_SERVICE_TOKEN` in [`.env.example`](.env.example).
 
 ### Changed
 - **Context Vault (`memd`) upgraded `v0.1.3 → v0.2.0`**:

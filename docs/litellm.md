@@ -69,6 +69,10 @@ Then point an MCP client at it:
 * **Logging**: LiteLLM records tool arguments, including search queries and the text of saved memories, in `LiteLLM_SpendLogs` metadata. `store_prompts_in_spend_logs: false` does not prevent this. Tool results are not stored.
 * **Not automatic**: models do not recall memories during chat unless the client uses the MCP tools.
 
+## Tracing (Lens)
+
+LiteLLM sends a record of each request to [Lens](lens.md) (`LITELLM_LENS_*` and `LENS_GATEWAY_SECRET` in [`docker-compose.yaml`](../docker-compose.yaml)). Keep `callback_settings.lens.turn_off_message_logging: true`, which leaves out prompt and response text.
+
 ## Environment
 
 | Variable | Purpose |

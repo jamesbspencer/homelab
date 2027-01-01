@@ -58,6 +58,11 @@ litellm_settings:
   num_retries: 1
   request_timeout: 600
 
+# Lens tracing: never send prompt or response text. This overrides the switch in the Lens UI.
+callback_settings:
+  lens:
+    turn_off_message_logging: true
+
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
   database_url: os.environ/DATABASE_URL

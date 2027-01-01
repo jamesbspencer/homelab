@@ -19,6 +19,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
 | **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search & `memd` MCP gateway; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
+| **LiteLLM Lens** | Request and agent tracing for the LiteLLM gateway (no prompt text, 14-day retention), backed by `lens-clickhouse` | `https://lens.spencer.lan` (:4318, LAN-only) | [Lens Guide](docs/lens.md) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
 | **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
 | **Firecrawl Stack** | Web scraper, crawler, and search backend | `http://firecrawl:3002` (Internal `ai` network) | [Firecrawl Guide](docs/firecrawl.md) |
@@ -69,6 +70,7 @@ flowchart TB
         Traefik -->|traefik| TraefikDash["Traefik :internal"]
         Traefik -->|"memd (/mcp, /api/rpc)"| Memd
         Traefik -->|llm| LiteLLM
+        Traefik -->|lens| Lens
     end
 
     %% AI Agent & Inference Layer
@@ -82,6 +84,8 @@ flowchart TB
         
         LiteLLM["LiteLLM Gateway :4000"]
         LiteLLM -->|/v1| LlamaServer
+        Lens["LiteLLM Lens :4318\n(+ lens-clickhouse)"]
+        LiteLLM -->|Request records| Lens
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
         OpenWebUI -->|Remote Shell & Workspace| OpenTerminal
@@ -160,6 +164,7 @@ flowchart TB
 │   ├── gitea.md             # Gitea Git repository manager & issue tracker guide
 │   ├── homepage.md          # Homepage service directory & health dashboard guide
 │   ├── knowledge-search.md  # pgvector knowledge chunk search Web UI & API guide
+│   ├── lens.md              # LiteLLM Lens tracing guide
 │   ├── litellm.md           # LiteLLM gateway guide
 │   ├── llama-cpp.md         # Llama.cpp MoE engine & zero-VRAM embeddings guide
 │   ├── monitoring.md        # Prometheus, Grafana & GPU/host exporters guide
@@ -188,6 +193,7 @@ flowchart TB
 │   ├── requirements.txt     # FastAPI, Uvicorn, asyncpg & httpx dependencies
 │   ├── main.py              # Asynchronous search, RRF & vector retrieval service
 │   └── static/              # Modern single-page web UI (HTML/JS/CSS)
+├── lens/                    # LiteLLM Lens ClickHouse config (config/) and trace data (clickhouse/)
 ├── litellm/                 # LiteLLM gateway models, search & MCP config (config.yaml)
 ├── llama/                   # llama.cpp persistent model weights and router presets
 │   ├── models/              # Downloaded GGUF weights (Qwen3.6, Qwen3 Coder, nomic-embed)
@@ -272,6 +278,7 @@ nvidia-smi
 ### Test LiteLLM Gateway
 ```bash
 curl -k https://llm.spencer.lan/health/readiness
+curl -k https://lens.spencer.lan/health/ready
 ```
 
 ### Test Llama.cpp Embedding Service

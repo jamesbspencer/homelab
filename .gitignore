@@ -112,6 +112,9 @@ grafana/data/*
 !open-terminal/workspace/.gitkeep
 !open-terminal/Dockerfile
 
+# LiteLLM Lens ClickHouse data
+lens/clickhouse/
+
 # OmniRoute runtime data and SQLite storage
 omniroute/data/*
 !omniroute/data/.gitkeep

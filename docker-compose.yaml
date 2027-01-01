@@ -436,6 +436,11 @@ services:
       - FIRECRAWL_API_KEY=${FIRECRAWL_API_KEY:-homelab-local}
       - MEMD_API_TOKEN=${MEMD_API_TOKEN}
       - PROXY_BASE_URL=https://llm.spencer.lan
+      # Lens tracing connection (secrets must match the lens service)
+      - LITELLM_LENS_URL=http://lens:4318
+      - LITELLM_LENS_PUBLIC_URL=https://lens.spencer.lan
+      - LITELLM_LENS_SERVICE_TOKEN=${LITELLM_LENS_SERVICE_TOKEN}
+      - LENS_GATEWAY_SECRET=${LENS_GATEWAY_SECRET}
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     deploy:
       resources:
@@ -463,6 +468,75 @@ services:
       - "traefik.http.routers.litellm.middlewares=lan-only@file"
       - "traefik.http.routers.litellm.service=litellm-svc"
       - "traefik.http.services.litellm-svc.loadbalancer.server.port=4000"
+
+  # LiteLLM Lens: agent and request tracing for the LiteLLM gateway
+  lens:
+    image: ${LENS_IMAGE:-ghcr.io/berriai/lens:0.15.0@sha256:04adc1f3595db45c53c31039778838f4f3e0f568dc80aba70bd65324c4523029}
+    container_name: lens
+    restart: unless-stopped
+    networks:
+      - net1
+      - lens-storage
+    environment:
+      - LENS_MODE=standalone
+      - LENS_PUBLIC_URL=https://lens.spencer.lan
+      - LENS_SIGN_IN_LINK=false
+      - LENS_ADMIN_TOKEN=${LENS_ADMIN_TOKEN}
+      - LITELLM_LENS_SERVICE_TOKEN=${LITELLM_LENS_SERVICE_TOKEN}
+      - LENS_GATEWAY_SECRET=${LENS_GATEWAY_SECRET}
+      - LENS_GATEWAY_PUBLIC_URL=https://llm.spencer.lan
+      # Keeps analysis off: the default key is deliberately unusable, so Lens has no models to call.
+      # Do not unset these: LiteLLM would then give Lens a key to all models when an admin opens it.
+      - LENS_GATEWAY_API_BASE=http://litellm:4000
+      - LENS_GATEWAY_API_KEY=${LENS_GATEWAY_API_KEY:-analysis-disabled}
+      - CLICKHOUSE_HOST=lens-clickhouse
+      - CLICKHOUSE_USER=lens
+      - CLICKHOUSE_PASSWORD=${LENS_CLICKHOUSE_PASSWORD}
+      - CLICKHOUSE_DATABASE=lens
+      - AGENT_TRACING_RETENTION_DAYS=14
+    depends_on:
+      lens-clickhouse:
+        condition: service_healthy
+    mem_limit: 2g
+    cpus: 2
+    pids_limit: 128
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=1g
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=net1"
+      # LAN-only: uses the Lens login or the LiteLLM login, no Authentik ForwardAuth
+      - "traefik.http.routers.lens.rule=Host(`lens.spencer.lan`)"
+      - "traefik.http.routers.lens.entrypoints=websecure"
+      - "traefik.http.routers.lens.tls=true"
+      - "traefik.http.routers.lens.middlewares=lan-only@file"
+      - "traefik.http.routers.lens.service=lens-svc"
+      - "traefik.http.services.lens-svc.loadbalancer.server.port=4318"
+
+  lens-clickhouse:
+    image: clickhouse/clickhouse-server:26.9.6.6@sha256:eb4870e7ca7ed70c259eebfcfbee6cf797017f6b5436c2926bbbfe3d4d28486e
+    container_name: lens-clickhouse
+    restart: unless-stopped
+    networks:
+      - lens-storage
+    environment:
+      - CLICKHOUSE_USER=lens
+      - CLICKHOUSE_PASSWORD=${LENS_CLICKHOUSE_PASSWORD}
+      - CLICKHOUSE_DB=lens
+      - CLICKHOUSE_DEFAULT_ACCESS_MANAGEMENT=1
+    volumes:
+      - ./lens/clickhouse:/var/lib/clickhouse
+      - ./lens/config/keeper.xml:/etc/clickhouse-server/config.d/lens-keeper.xml:ro
+      - ./lens/config/logging.xml:/etc/clickhouse-server/config.d/lens-logging.xml:ro
+    healthcheck:
+      test: ["CMD-SHELL", "clickhouse-client --host lens-clickhouse --user lens --password \"$$CLICKHOUSE_PASSWORD\" --query 'SELECT 1' >/dev/null"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    mem_limit: 4g
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPENWEBUI_VERSION:-main}
@@ -1423,4 +1497,7 @@ networks:
     driver: bridge
   monitoring:
     name: monitoring
+  lens-storage:
+    name: lens-storage
+    internal: true
 
