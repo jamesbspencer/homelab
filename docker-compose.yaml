@@ -418,6 +418,50 @@ services:
       # Load balancer service
       - "traefik.http.services.ntfy-svc.loadbalancer.server.port=80"
 
+  litellm:
+    image: ghcr.io/berriai/litellm:${LITELLM_VERSION:-v1.116.0}
+    container_name: litellm
+    restart: unless-stopped
+    networks:
+      - net1
+      - ai
+      - db
+    volumes:
+      - ./litellm/config.yaml:/etc/litellm/config.yaml:ro
+    environment:
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY}
+      - LITELLM_SALT_KEY=${LITELLM_SALT_KEY}
+      - DATABASE_URL=postgresql://${LITELLM_POSTGRES_USER:-litellm}:${LITELLM_POSTGRES_PASSWORD}@pgvector:5432/${LITELLM_POSTGRES_DB:-litellm}
+      - LLAMA_SERVER_API_KEY=${LLAMA_SERVER_API_KEY:-llama-local}
+      - PROXY_BASE_URL=https://llm.spencer.lan
+    command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+    deploy:
+      resources:
+        limits:
+          memory: 2G
+    depends_on:
+      pgvector:
+        condition: service_healthy
+      llama-server:
+        condition: service_started
+    healthcheck:
+      # Readiness only: /health sends real completions and would force llama-server model swaps
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:4000/health/readiness', timeout=4)\" || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 90s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=net1"
+      # LAN-only: API uses Bearer keys, Admin UI uses the LiteLLM login
+      - "traefik.http.routers.litellm.rule=Host(`llm.spencer.lan`)"
+      - "traefik.http.routers.litellm.entrypoints=websecure"
+      - "traefik.http.routers.litellm.tls=true"
+      - "traefik.http.routers.litellm.middlewares=lan-only@file"
+      - "traefik.http.routers.litellm.service=litellm-svc"
+      - "traefik.http.services.litellm-svc.loadbalancer.server.port=4000"
+
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPENWEBUI_VERSION:-main}
     container_name: open-webui

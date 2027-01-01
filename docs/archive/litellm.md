@@ -1,6 +1,8 @@
 # [ARCHIVED] LiteLLM Proxy - Centralized Homelab LLM Router
 
-> ⚠️ **Status**: **Retired & Archived (November 2026)**. LiteLLM Proxy has been replaced by [OmniRoute](../omniroute.md) (`diegosouzapw/omniroute`). All homelab model routing, OpenAI/Anthropic proxying, RAG embeddings, and Valkey caching are now handled by OmniRoute. Database records have been archived to `pgvector/archives/litellm_final_backup.sql.gz`.
+> ℹ️ LiteLLM was redeployed on 2027-01-01 with a new configuration; see the [current guide](../litellm.md). This page describes the 2026 deployment.
+>
+> ⚠️ **Status**: **Retired & Archived (November 2026)**. LiteLLM Proxy has been replaced by [OmniRoute](omniroute.md) (`diegosouzapw/omniroute`). All homelab model routing, OpenAI/Anthropic proxying, RAG embeddings, and Valkey caching are now handled by OmniRoute. Database records have been archived to `pgvector/archives/litellm_final_backup.sql.gz`.
 
 ---
 

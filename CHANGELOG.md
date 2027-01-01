@@ -9,6 +9,13 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ## [2027-01-01]
 
+### Added
+- **LiteLLM gateway (`litellm`)**:
+  - Redeployed LiteLLM, pinned to `v1.116.0`, at `https://llm.spencer.lan` (LAN-only, Bearer key auth), routing `qwen3.6-35b-a3b` and `qwen3-coder-30b-a3b` to `llama-server`. No services use it yet.
+  - Disabled shared-credential Admin UI sign-in (`disable_env_credential_login: true`) in favor of a named admin account.
+  - Created a new `litellm` database on `pgvector`; the November 2026 data was not restored.
+  - Added [`docs/litellm.md`](docs/litellm.md), a Homepage tile, and `LITELLM_VERSION` / `LITELLM_SALT_KEY` in [`.env.example`](.env.example).
+
 ### Changed
 - **Context Vault (`memd`) upgraded `v0.1.3 → v0.2.0`**:
   - Upgraded `memd`, `memd-fetch`, and `memd-ui` in [`docker-compose.yaml`](docker-compose.yaml) and [`.env.example`](.env.example). Upstream fixes include deadlocks under simultaneous prompts and searches, stricter secret detection, and NAT64 blocking in `memd-fetch`.

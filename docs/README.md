@@ -16,6 +16,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Context Vault (`memd`)** | AI Memory Server, Hybrid Search & Policy-Checked URL Fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](context-vault.md) |
 | **Llama.cpp Server** | Hybrid MoE LLM Engine (--n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM Text Embeddings (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md#mounted-volumes--models) |
+| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys & spend tracking; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](litellm.md) |
 | **Knowledge Search** | Vector & Full-Text Knowledge Chunk Retrieval Substrate | `knowledge.spencer.lan`, `rag.spencer.lan` (:8000) | [Knowledge Search Guide](knowledge-search.md) |
 | **pgvector** | Unified Vector & Relational Database | `:5432` (Internal `db` network) | [pgvector Guide](pgvector.md) |
 | **Firecrawl Stack** | Web Scraper, Crawler & Search | `:3002` (Internal `ai` & `redis` networks) | [Firecrawl Guide](firecrawl.md) |
@@ -32,16 +33,16 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Glances** | Hardware Telemetry & GPU Performance Monitor | `glances.spencer.lan`, `stats.spencer.lan` (:61208) | [Glances Guide](glances.md) |
 | **Prometheus & Grafana** | Historical Metrics TSDB, GPU/Host Exporters & Unified Dashboards | `grafana.spencer.lan`, `metrics.spencer.lan` (:3000), internal `:9090` | [Monitoring Guide](monitoring.md) |
 | **Backup & Recovery** | Automated Daily Backups, Synology NAS Replication & Restore Runbook | Host cron `02:00`, `/mnt/nas-backups/homelab-backups` | [Backup & Restore Runbook](backup-restore.md) |
-| *Retired Services* | *Archived Services Stack* | *Retired (ollama, momoe, litellm, omniroute, hindsight, memlord, hermes, legacy chat, database, agent vault, infisical)* | [Ollama](archive/ollama.md), [MoMoE](archive/momoe.md), [LiteLLM](archive/litellm.md), [OmniRoute](archive/omniroute.md), [Hindsight](archive/hindsight.md), [Memlord](archive/memlord.md), [Hermes Agent](archive/hermes.md), [Hermes Sandbox](archive/hermes-terminal-image/README.md), [Legacy Stack](archive/open-webui-legacy-stack.md), [Agent Vault](archive/agent-vault.md), [Infisical](archive/infisical.md) |
+| *Retired Services* | *Archived Services Stack* | *Retired (ollama, momoe, omniroute, hindsight, memlord, hermes, legacy chat, database, agent vault, infisical)* | [Ollama](archive/ollama.md), [MoMoE](archive/momoe.md), [LiteLLM (2026)](archive/litellm.md), [OmniRoute](archive/omniroute.md), [Hindsight](archive/hindsight.md), [Memlord](archive/memlord.md), [Hermes Agent](archive/hermes.md), [Hermes Sandbox](archive/hermes-terminal-image/README.md), [Legacy Stack](archive/open-webui-legacy-stack.md), [Agent Vault](archive/agent-vault.md), [Infisical](archive/infisical.md) |
 
 ---
 
 ## 🌐 Network Topologies
 
-1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Knowledge Search, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, OtterWiki, Homepage, Glances, Grafana, Traefik API).
+1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Knowledge Search, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, OtterWiki, Homepage, Glances, Grafana, LiteLLM, Traefik API).
 2. **`traefik-memd`**: Dedicated bridge network shared exclusively by `traefik` and `memd` so `memd` does not share `net1` with header-trusting dashboards (`dozzle`, `grafana`).
-2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, Knowledge Search, `memd` (`memd-internal`), optional `memd-ui`, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Gitea, Paperless-ngx, Homepage, Glances).
-3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless-ngx, `memd`).
+2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, Knowledge Search, `memd` (`memd-internal`), optional `memd-ui`, LiteLLM, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, ntfy, Gitea, Paperless-ngx, Homepage, Glances).
+3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless-ngx, `memd`, LiteLLM).
 4. **`redis`**: Dedicated caching network shared between Valkey, SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).
 5. **`paperless-internal`**: Isolated bridge network for Paperless conversion backends (`gotenberg:3000`, `tika:9998`).
 6. **`memd-fetch-net`**: Isolated internal bridge network separating `memd` from `memd-fetch` (`memd-fetch-internal:8080`).

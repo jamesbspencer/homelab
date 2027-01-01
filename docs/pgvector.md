@@ -43,6 +43,7 @@ This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extens
 | `GITEA_POSTGRES_PASSWORD` | `${GITEA_POSTGRES_PASSWORD}` in `.env` | Password for Gitea service role |
 | `PAPERLESS_POSTGRES_DB` / `_USER` / `_PASSWORD` | `paperless` / `paperless` / `.env` | Dedicated database and role for Paperless-ngx |
 | `MEMD_POSTGRES_DB` / `_USER` / `_PASSWORD` | `memd` / `memd` / `.env` (mirrored in `memd/secrets/db_password`) | Dedicated database and role for Context Vault (`memd`) with `vector` + `pgcrypto` |
+| `LITELLM_POSTGRES_DB` / `_USER` / `_PASSWORD` | `litellm` / `litellm` / `.env` | Dedicated database and role for [LiteLLM](litellm.md) (created manually, not by the init script) |
 | `PUID` / `PGID` | `1000` / `1000` | Host UID/GID mapping for file ownership |
 
 ---

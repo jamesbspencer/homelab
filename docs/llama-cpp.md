@@ -13,12 +13,13 @@ High-performance local Mixture-of-Experts (MoE) and dense LLM inference using **
   * **`llama-embed-minilm`**: Companion zero-VRAM CPU embedding service (`:8082`) running `all-MiniLM-L6-v2-Q8_0.gguf` with mean pooling (Paperless-ngx).
 * **Container Image**: `ghcr.io/ggml-org/llama.cpp:server-cuda`
 * **Network**: `ai` (Internal AI communication network; no host ports exposed).
-* **Decoupled Architecture**: Open WebUI communicates directly with `llama-server` and `llama-embed`, completely bypassing proxy and gateway layers for minimal inference latency.
+* **Decoupled Architecture**: Open WebUI communicates directly with `llama-server` and `llama-embed`, completely bypassing proxy and gateway layers for minimal inference latency. [LiteLLM](litellm.md) is an optional gateway to `llama-server`; when renaming or adding presets, update `litellm/config.yaml` too.
 
 ```mermaid
 graph TD
     Traefik[Traefik Proxy :443] -->|https://chat.spencer.lan| OpenWebUI[Open WebUI :8080]
-    Traefik -.->|https://llm.spencer.lan| OmniRoute[OmniRoute Standalone :20128]
+    Traefik -->|https://llm.spencer.lan| LiteLLM[LiteLLM Gateway :4000]
+    LiteLLM -->|/v1| LlamaServer
 
     subgraph Direct Inference Plane
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer["llama-server (:8080 Router Mode)"]

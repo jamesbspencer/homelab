@@ -18,6 +18,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](docs/context-vault.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
+| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys & spend tracking; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
 | **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
 | **Firecrawl Stack** | Web scraper, crawler, and search backend | `http://firecrawl:3002` (Internal `ai` network) | [Firecrawl Guide](docs/firecrawl.md) |
@@ -67,6 +68,7 @@ flowchart TB
         Traefik -->|glances / stats| GlancesUI["Glances :61208"]
         Traefik -->|traefik| TraefikDash["Traefik :internal"]
         Traefik -->|"memd (/mcp, /api/rpc)"| Memd
+        Traefik -->|llm| LiteLLM
     end
 
     %% AI Agent & Inference Layer
@@ -78,6 +80,8 @@ flowchart TB
         Memd["Context Vault (memd)\nmemd.spencer.lan / 127.0.0.1:7811"]
         MemdUI["memd-ui (profile: ui)\n127.0.0.1:7812"]
         
+        LiteLLM["LiteLLM Gateway :4000"]
+        LiteLLM -->|/v1| LlamaServer
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
         OpenWebUI -->|Remote Shell & Workspace| OpenTerminal
@@ -108,7 +112,7 @@ flowchart TB
     %% Data Plane & Storage
     subgraph DataPlane ["💾 Data & Caching Plane"]
         subgraph DBNet ["db Network"]
-            PGVector[("pgvector Database\n(openwebui, openwebui_knowledge, authentik, gitea, paperless & memd)")]
+            PGVector[("pgvector Database\n(openwebui, openwebui_knowledge, authentik, gitea, paperless, memd & litellm)")]
         end
         subgraph FetchNet ["memd-fetch-net (internal) / memd-egress"]
             MemdFetch["memd-fetch :8080\n(SSRF Policy Fetcher)"]
@@ -120,6 +124,7 @@ flowchart TB
 
     OpenWebUI -->|Memory & Vectors| PGVector
     Memd -->|Vectors & Memories| PGVector
+    LiteLLM -->|Keys & Spend| PGVector
     Memd -->|URL Fetch| MemdFetch
     SearXNG -->|Result Cache| Valkey
     Firecrawl -->|Rate Limiting| Valkey
@@ -153,6 +158,7 @@ flowchart TB
 │   ├── gitea.md             # Gitea Git repository manager & issue tracker guide
 │   ├── homepage.md          # Homepage service directory & health dashboard guide
 │   ├── knowledge-search.md  # pgvector knowledge chunk search Web UI & API guide
+│   ├── litellm.md           # LiteLLM gateway guide
 │   ├── llama-cpp.md         # Llama.cpp MoE engine & zero-VRAM embeddings guide
 │   ├── monitoring.md        # Prometheus, Grafana & GPU/host exporters guide
 │   ├── ntfy.md              # ntfy push notification gateway guide
@@ -180,6 +186,7 @@ flowchart TB
 │   ├── requirements.txt     # FastAPI, Uvicorn, asyncpg & httpx dependencies
 │   ├── main.py              # Asynchronous search, RRF & vector retrieval service
 │   └── static/              # Modern single-page web UI (HTML/JS/CSS)
+├── litellm/                 # LiteLLM gateway model catalog (config.yaml)
 ├── llama/                   # llama.cpp persistent model weights and router presets
 │   ├── models/              # Downloaded GGUF weights (Qwen3.6, Qwen3 Coder, nomic-embed)
 │   └── presets.ini          # Router presets defining context, offloading and GPU layers
@@ -258,6 +265,11 @@ docker compose logs -f traefik
 docker compose exec llama-server curl -s http://localhost:8080/health
 docker compose exec open-webui curl -s http://llama-server:8080/v1/models
 nvidia-smi
+```
+
+### Test LiteLLM Gateway
+```bash
+curl -k https://llm.spencer.lan/health/readiness
 ```
 
 ### Test Llama.cpp Embedding Service

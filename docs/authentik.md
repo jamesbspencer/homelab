@@ -134,7 +134,7 @@ For applications that natively support OAuth2/OIDC (e.g. Gitea, Nextcloud, Grafa
    - **Signing Key**: `authentik Self-signed Certificate` (RS256)
    - **Client ID & Secret**: Application credentials
 2. **Archived / Decommissioned Integrations**:
-   - **LiteLLM Proxy** (Archived): Formerly used Client ID `litellm`. Retired and replaced by [OmniRoute](omniroute.md).
+   - **LiteLLM Proxy** (Archived): Formerly used Client ID `litellm`. The current [LiteLLM](litellm.md) deployment does not use SSO.
    - **Hermes Agent** (Archived): Formerly used Client ID `hermes` with issuer `https://<sso-public-domain>/application/o/hermes/`. Retired alongside Hermes Agent.
 
 ---
@@ -143,7 +143,7 @@ For applications that natively support OAuth2/OIDC (e.g. Gitea, Nextcloud, Grafa
 
 Autonomous agent tools and machine-to-machine APIs must not be blocked by SSO redirects. The following endpoints bypass ForwardAuth by omitting the `authentik@file` middleware:
 
-- `https://llm.spencer.lan/v1/*` (OmniRoute OpenAI & Anthropic compatible router and health probes)
+- `https://llm.spencer.lan/v1/*` ([LiteLLM](litellm.md) gateway; LAN-only, Bearer key auth)
 
 ---
 

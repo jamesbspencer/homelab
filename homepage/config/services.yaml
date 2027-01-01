@@ -17,6 +17,12 @@
           mappings:
             - field: status
               label: Engine
+    - LiteLLM Gateway:
+        icon: mdi-router-network
+        href: https://llm.spencer.lan/ui
+        description: "OpenAI-Compatible Gateway to llama-server"
+        server: local-docker
+        container: litellm
     - Llama.cpp Embeddings:
         icon: mdi-vector-point
         href: https://chat.spencer.lan
