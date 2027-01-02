@@ -25,6 +25,9 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 ### Changed
 - Upgraded Context Vault (`memd`, `memd-fetch`, `memd-ui`) from `v0.2.0` to `v0.2.1`, which fixes the `memd-ui` login screen staying visible after login.
 
+### Security
+- **Client addresses hidden from Traefik**: nearly all clients, including internet visitors, were logged as the Docker gateway, so `lan-only`, the geoblock, CrowdSec and per-IP rate limits did not work as intended. Turned off masquerading in the firewalld `docker` zone and published Traefik's ports 80 and 443 on IPv4 only. See [`docs/traefik.md`](docs/traefik.md#client-ip-preservation).
+
 ### Fixed
 - Corrected the backup script and guide, which listed fixed databases. Every database, including `litellm`, was already being dumped.
 

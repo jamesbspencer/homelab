@@ -54,7 +54,7 @@ This file defines guidelines, rules, and architecture constraints that AI agents
   ```bash
   docker compose config
   ```
-- **Do not** modify ports `80` and `443` binding on the Traefik container, as they are reserved for the reverse proxy entrypoints.
+- **Do not** modify ports `80` and `443` binding on the Traefik container, as they are reserved for the reverse proxy entrypoints. Keep them IPv4 only (`0.0.0.0:`), and keep masquerading off in the firewalld `docker` zone: either one hides client addresses and lets internet visitors pass `lan-only` (see [`docs/traefik.md`](file:///data/homelab/docs/traefik.md)).
 - **GPU Resource Pass-through**: Do not remove or alter the `nvidia` GPU resource reservations block for the `llama-server` service without explicit user instructions, as hardware acceleration is required for local MoE inference.
 
 ### 2. Traefik Configurations

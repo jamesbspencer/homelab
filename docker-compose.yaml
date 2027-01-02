@@ -4,8 +4,9 @@ services:
     container_name: traefik
     restart: unless-stopped
     ports:
-     - 80:80
-     - 443:443
+     # IPv4 only: over IPv6, docker-proxy hides client addresses, which bypasses lan-only, geoblock and CrowdSec
+     - "0.0.0.0:80:80"
+     - "0.0.0.0:443:443"
     networks:
       - net1
       - traefik-memd

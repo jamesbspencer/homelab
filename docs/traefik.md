@@ -10,7 +10,7 @@ Traefik acts as the centralized edge router, SSL termination gateway, and revers
 * **Container Name**: `traefik`
 * **Image**: `traefik:latest`
 * **Network**: `net1` (Bridge network for routed web services)
-* **Bound Host Ports**: `80:80` (HTTP), `443:443` (HTTPS)
+* **Bound Host Ports**: `0.0.0.0:80:80` (HTTP), `0.0.0.0:443:443` (HTTPS), IPv4 only (see [Client IP Preservation](#client-ip-preservation))
 * **Web UI / Dashboard**: `https://traefik.spencer.lan`
 * **Plugins**:
   * `github.com/maxlerebourg/crowdsec-bouncer-traefik-plugin` (`v1.8.4`): Local API threat decision caching and ban enforcement.
@@ -85,6 +85,13 @@ Configures dynamic TLS certificates, middlewares, and internal dashboard routing
   * `geoblock`: Inbound country allowlist middleware configured with `countries: [US]`, `blackListMode: false`, `allowLocalRequests: true`, `xForwardedForReverseProxy: true`, and in-memory LRU cache (`cacheSize: 1000`).
   * `crowdsec-bouncer`: Stream mode middleware pointing to `http://crowdsec:8080`, reading the API key from `/etc/traefik/crowdsec_bouncer_key` with local subnet bypass (`127.0.0.1/32`, `192.168.0.0/16`, `10.0.0.0/8`).
 * **Dashboard Router**: Routes `traefik.spencer.lan` to internal `api@internal` service.
+
+### Client IP Preservation
+`lan-only`, `geoblock`, CrowdSec and the rate limits only work if Traefik sees real client addresses. If clients appear as the `net1` gateway (`172.18.0.1`), internet visitors count as local and pass `lan-only`. Two host settings prevent this:
+* **firewalld**: the `docker` zone must not masquerade. Docker adds its own outbound NAT rules. Check with `sudo firewall-cmd --zone=docker --query-masquerade` (expect `no`); fix with `sudo firewall-cmd --zone=docker --remove-masquerade`, then again with `--permanent`.
+* **IPv4-only ports**: `net1` has no IPv6, so IPv6 connections go through `docker-proxy`, which replaces the client address. Keep the `0.0.0.0:` prefix on the Traefik ports.
+
+To check, open a site from another device and confirm that `ClientHost` in the access log is that device's address.
 
 ---
 
