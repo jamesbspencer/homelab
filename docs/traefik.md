@@ -34,6 +34,7 @@ flowchart TD
         Router -->|chat.spencer.lan / ai.spencer.lan| OpenWebUI[Open WebUI :8080]
         Router -->|llm.spencer.lan| LiteLLM[LiteLLM Gateway & UI :4000, LAN-only]
         Router -->|lens.spencer.lan| Lens[LiteLLM Lens :4318, LAN-only]
+        Router -->|n8n.spencer.lan| N8N[n8n :5678, LAN-only]
         Router -->|vault.spencer.lan| OpenBaoUI[OpenBao Secrets :8200]
         Router -->|sso.spencer.lan| Authentik[Authentik Server :9000]
         Router -->|logs.spencer.lan| DozzleUI[Dozzle Logs :8080]

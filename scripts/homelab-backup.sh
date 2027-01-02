@@ -3,8 +3,8 @@
 # homelab-backup.sh - Spencer's Homelab Automated Backup & Retention Pipeline
 #
 # Automates:
-#   1. Transactional PostgreSQL dumps (globals + authentik, openwebui, openwebui_knowledge, gitea, paperless, memd)
-#   2. Critical service state archives (Traefik TLS/config, OpenBao Raft data, Authentik media, Gitea config/repos, Paperless data/media, OtterWiki wikis, memd fetch policy)
+#   1. Transactional PostgreSQL dumps (globals + every non-template database except postgres)
+#   2. Critical service state archives (Traefik TLS/config, OpenBao Raft data, Authentik media, Gitea config/repos, Paperless data/media, OtterWiki wikis, memd fetch policy, n8n workflow files)
 #   3. Retention rotation (default: 7 daily snapshots + 4 Sunday weekly snapshots)
 #   4. Optional NAS replication via rsync when BACKUP_NAS_DEST is configured
 #   5. Push notification summary via ntfy
@@ -107,8 +107,8 @@ STATE_DIR="${SNAPSHOT_DIR}/state"
 
 if [ "$DRY_RUN" = true ]; then
     log "[DRY-RUN] Would create ${SNAPSHOT_DIR}"
-    log "[DRY-RUN] Would dump pgvector globals + databases: authentik, openwebui, openwebui_knowledge, gitea, paperless, memd"
-    log "[DRY-RUN] Would archive state: traefik, openbao, authentik, gitea, paperless, otterwiki, memd"
+    log "[DRY-RUN] Would dump pgvector globals + every non-template database except postgres"
+    log "[DRY-RUN] Would archive state: traefik, openbao, authentik, gitea, paperless, otterwiki, memd, n8n"
     [ -n "$BACKUP_NAS_DEST" ] && log "[DRY-RUN] Would rsync ${BACKUP_ROOT}/ -> ${BACKUP_NAS_DEST}"
     exit 0
 fi
@@ -153,6 +153,8 @@ archive_paths "paperless"  "paperless/data" "paperless/media" "paperless/scripts
 archive_paths "otterwiki"  "otterwiki"
 # memd/secrets/ is intentionally excluded (matching .env); store offline copies securely
 archive_paths "memd"       "memd/fetch.yaml" "memd/docs" "memd/integrations"
+# n8n/data/config can hold the encryption key, so only workflow files are archived
+archive_paths "n8n"        "n8n/data/storage"
 archive_paths "configs"    "docker-compose.yaml" "llama/presets.ini" "homepage/config"
 
 # 3. Promote Sunday snapshots to weekly tier (hardlink copy to save space)

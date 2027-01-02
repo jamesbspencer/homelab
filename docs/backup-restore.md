@@ -9,8 +9,8 @@ This runbook documents the automated daily backup pipeline, Synology DiskStation
 ```mermaid
 flowchart LR
     Cron["Host Cron (Daily 02:00)"] --> Script["scripts/homelab-backup.sh"]
-    Script -->|"pg_dumpall + pg_dump"| PG["pgvector (6 DBs + globals)"]
-    Script -->|"tar.gz archives"| State["Service State (Traefik, OpenBao, Authentik, Gitea, Paperless, OtterWiki, memd, Configs)"]
+    Script -->|"pg_dumpall + pg_dump"| PG["pgvector (all DBs + globals)"]
+    Script -->|"tar.gz archives"| State["Service State (Traefik, OpenBao, Authentik, Gitea, Paperless, OtterWiki, memd, n8n, Configs)"]
     PG --> Local["/data/homelab/backups/ (7 daily, 4 weekly)"]
     State --> Local
     Local -->|"rsync -rltD --delete"| NAS["/mnt/nas-backups/homelab-backups (//nas.spencer.lan/share1)"]
@@ -34,11 +34,12 @@ flowchart LR
 
 1. **PostgreSQL (`postgres/`)**:
    - `globals.sql.gz` — cluster roles and permissions (`pg_dumpall --globals-only`)
-   - `authentik.sql.gz`, `gitea.sql.gz`, `memd.sql.gz`, `openwebui.sql.gz`, `openwebui_knowledge.sql.gz`, `paperless.sql.gz`
+   - `<database>.sql.gz` for every non-template database except `postgres` (currently `authentik`, `gitea`, `litellm`, `memd`, `n8n`, `openwebui`, `openwebui_knowledge`, `paperless`). New databases are included automatically.
 2. **Critical Service State (`state/`)**:
    - `traefik.tar.gz` — `traefik/certs`, `traefik/acme.json`, `traefik/traefik.yml`, `traefik/dynamic.yml`
    - `openbao.tar.gz` — `openbao/config`, `openbao/data` (Raft storage)
    - `memd.tar.gz` — `memd/fetch.yaml`, `memd/docs`, `memd/integrations` (`memd/secrets/` intentionally excluded)
+   - `n8n.tar.gz` — `n8n/data/storage` (files stored by workflows; may be only an empty folder). `n8n/data/config` is excluded because it can hold the encryption key
    - `authentik.tar.gz` — `authentik/media`, `authentik/custom-templates`
    - `otterwiki.tar.gz` — `otterwiki/` (all wiki instances: `settings.cfg`, `db.sqlite`, Git `repository/`); restore by extracting into `/data/homelab` with the container stopped
    - `gitea.tar.gz` — `gitea/gitea/conf`, `gitea/git/repositories`
@@ -46,7 +47,7 @@ flowchart LR
    - `configs.tar.gz` — `docker-compose.yaml`, `llama/presets.ini`, `homepage/config`
 
 > [!NOTE]
-> Large re-downloadable artifacts (`llama/models/*.gguf`, Docker images) and secret files (`.env`, `.env.passwords`, `openbao/unseal.keys`, `memd/secrets/*`) are intentionally excluded from plain rsync archives. Keep offline copies of `.env`, `.env.passwords`, `memd/secrets/*`, and OpenBao unseal keys in your password manager.
+> Large re-downloadable artifacts (`llama/models/*.gguf`, Docker images) and secret files (`.env`, `.env.passwords`, `openbao/unseal.keys`, `memd/secrets/*`) are intentionally excluded from plain rsync archives. Keep offline copies of `.env`, `.env.passwords`, `memd/secrets/*`, and OpenBao unseal keys in your password manager. Restored n8n credentials cannot be decrypted without the original `N8N_ENCRYPTION_KEY` from `.env`.
 
 ---
 
@@ -90,7 +91,7 @@ gunzip -c "${SNAP}/postgres/${DB}.sql.gz" | docker exec -i pgvector psql -U post
 docker compose start "$SERVICE"
 ```
 
-*(For `openwebui_knowledge`, set `OWNER "openwebui"` and ensure `CREATE EXTENSION IF NOT EXISTS vector;` before importing. For `memd`, follow the steps below instead.)*
+*(For `openwebui_knowledge`, set `OWNER "openwebui"` and ensure `CREATE EXTENSION IF NOT EXISTS vector;` before importing. For `memd`, follow the steps below instead. For `n8n`, follow the [n8n guide](n8n.md#restore).)*
 
 **`memd`:** the extensions belong to `postgres` and the tables to `memd`, so create the extensions first, then restore as `memd` without the dump's extension comments (otherwise it stops with `must be owner of extension`):
 

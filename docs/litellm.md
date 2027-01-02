@@ -1,6 +1,6 @@
 # LiteLLM Proxy - LLM Gateway
 
-LiteLLM provides an OpenAI-compatible gateway with virtual keys and spend tracking in front of `llama-server`. **No homelab service depends on it yet**: Open WebUI and Paperless-ngx still call `llama-server` directly.
+LiteLLM provides an OpenAI-compatible gateway with virtual keys and spend tracking in front of `llama-server`. [n8n](n8n.md) uses it for AI steps. Open WebUI and Paperless-ngx still call `llama-server` directly.
 
 ## Overview
 

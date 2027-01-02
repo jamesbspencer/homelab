@@ -115,6 +115,9 @@ grafana/data/*
 # LiteLLM Lens ClickHouse data
 lens/clickhouse/
 
+# n8n runtime data
+n8n/data/
+
 # OmniRoute runtime data and SQLite storage
 omniroute/data/*
 !omniroute/data/.gitkeep

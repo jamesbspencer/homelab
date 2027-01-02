@@ -29,6 +29,12 @@
         description: "Request & Agent Tracing for the LiteLLM Gateway"
         server: local-docker
         container: lens
+    - n8n:
+        icon: n8n.png
+        href: https://n8n.spencer.lan
+        description: "Workflow Automation"
+        server: local-docker
+        container: n8n
     - Llama.cpp Embeddings:
         icon: mdi-vector-point
         href: https://chat.spencer.lan

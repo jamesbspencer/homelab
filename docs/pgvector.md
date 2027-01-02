@@ -1,6 +1,6 @@
-# Dedicated pgvector Instance (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless & `memd`)
+# Dedicated pgvector Instance (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless, `memd`, LiteLLM & n8n)
 
-This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extension enabled for **Open WebUI** (user conversation memory & RAG vector store), **Knowledge Search** (vector & full-text chunk retrieval), **Context Vault (`memd`)** (AI memory & ingested document chunks; `vector` + `pgcrypto`), **Authentik** (centralized identity provider), **Gitea** (repository metadata & issues), and **Paperless-ngx**. *(Legacy LiteLLM DB is retired and archived.)*
+This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extension enabled for **Open WebUI** (user conversation memory & RAG vector store), **Knowledge Search** (vector & full-text chunk retrieval), **Context Vault (`memd`)** (AI memory & ingested document chunks; `vector` + `pgcrypto`), **Authentik** (centralized identity provider), **Gitea** (repository metadata & issues), **Paperless-ngx**, **LiteLLM** (keys & spend), and **n8n** (workflows & encrypted credentials).
 
 ---
 
@@ -44,6 +44,7 @@ This dedicated `pgvector` service provides PostgreSQL with the `pgvector` extens
 | `PAPERLESS_POSTGRES_DB` / `_USER` / `_PASSWORD` | `paperless` / `paperless` / `.env` | Dedicated database and role for Paperless-ngx |
 | `MEMD_POSTGRES_DB` / `_USER` / `_PASSWORD` | `memd` / `memd` / `.env` (mirrored in `memd/secrets/db_password`) | Dedicated database and role for Context Vault (`memd`) with `vector` + `pgcrypto` |
 | `LITELLM_POSTGRES_DB` / `_USER` / `_PASSWORD` | `litellm` / `litellm` / `.env` | Dedicated database and role for [LiteLLM](litellm.md) (created manually, not by the init script) |
+| `N8N_POSTGRES_DB` / `_USER` / `_PASSWORD` | `n8n` / `n8n` / `.env` | Dedicated database and role for [n8n](n8n.md) (created manually, not by the init script) |
 | `PUID` / `PGID` | `1000` / `1000` | Host UID/GID mapping for file ownership |
 
 ---

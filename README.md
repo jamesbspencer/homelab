@@ -18,8 +18,9 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](docs/context-vault.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
-| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
+| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; intended for n8n AI steps) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
 | **LiteLLM Lens** | Request and agent tracing for the LiteLLM gateway (no prompt text, 14-day retention), backed by `lens-clickhouse` | `https://lens.spencer.lan` (:4318, LAN-only) | [Lens Guide](docs/lens.md) |
+| **n8n** | Workflow automation, with workflow code isolated in `n8n-runners` | `https://n8n.spencer.lan` (:5678, LAN-only) | [n8n Guide](docs/n8n.md) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
 | **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
 | **Firecrawl Stack** | Web scraper, crawler, and search backend | `http://firecrawl:3002` (Internal `ai` network) | [Firecrawl Guide](docs/firecrawl.md) |
@@ -71,6 +72,7 @@ flowchart TB
         Traefik -->|"memd (/mcp, /api/rpc)"| Memd
         Traefik -->|llm| LiteLLM
         Traefik -->|lens| Lens
+        Traefik -->|n8n| N8N
     end
 
     %% AI Agent & Inference Layer
@@ -86,6 +88,8 @@ flowchart TB
         LiteLLM -->|/v1| LlamaServer
         Lens["LiteLLM Lens :4318\n(+ lens-clickhouse)"]
         LiteLLM -->|Request records| Lens
+        N8N["n8n :5678\n(+ n8n-runners, isolated)"]
+        N8N -->|/v1| LiteLLM
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
         OpenWebUI -->|Remote Shell & Workspace| OpenTerminal
@@ -117,7 +121,7 @@ flowchart TB
     %% Data Plane & Storage
     subgraph DataPlane ["💾 Data & Caching Plane"]
         subgraph DBNet ["db Network"]
-            PGVector[("pgvector Database\n(openwebui, openwebui_knowledge, authentik, gitea, paperless, memd & litellm)")]
+            PGVector[("pgvector Database\n(openwebui, openwebui_knowledge, authentik, gitea, paperless, memd, litellm & n8n)")]
         end
         subgraph FetchNet ["memd-fetch-net (internal) / memd-egress"]
             MemdFetch["memd-fetch :8080\n(SSRF Policy Fetcher)"]
@@ -130,6 +134,7 @@ flowchart TB
     OpenWebUI -->|Memory & Vectors| PGVector
     Memd -->|Vectors & Memories| PGVector
     LiteLLM -->|Keys & Spend| PGVector
+    N8N -->|Workflows & Credentials| PGVector
     LiteLLM -->|/v2/search| Firecrawl
     LiteLLM -->|/mcp| FirecrawlMCP
     OpenWebUI -->|/mcp| FirecrawlMCP
@@ -172,6 +177,7 @@ flowchart TB
 │   ├── litellm.md           # LiteLLM gateway guide
 │   ├── llama-cpp.md         # Llama.cpp MoE engine & zero-VRAM embeddings guide
 │   ├── monitoring.md        # Prometheus, Grafana & GPU/host exporters guide
+│   ├── n8n.md               # n8n workflow automation guide
 │   ├── ntfy.md              # ntfy push notification gateway guide
 │   ├── oikb.md              # Knowledge Base Sync (oikb) daemon & OpenAPI tool guide
 │   ├── openbao.md           # OpenBao secrets & encryption management guide
@@ -205,6 +211,7 @@ flowchart TB
 ├── momoe/                   # MoMoE hybrid MoE engine data, packs & entrypoint
 │   ├── data/                # Downloaded GGUF weights, packs, configs and logs
 │   └── docker-entrypoint.sh # Container startup orchestrator & CLI pass-through
+├── n8n/                     # n8n runtime data (data/, gitignored)
 ├── ntfy/                    # ntfy notification cache & persistent alert store
 ├── nuq-postgres/            # NuQ PostgreSQL persistent crawl state database
 ├── oikb/                    # Open WebUI Knowledge Base Sync daemon config & history
@@ -283,6 +290,11 @@ nvidia-smi
 ```bash
 curl -k https://llm.spencer.lan/health/readiness
 curl -k https://lens.spencer.lan/health/ready
+```
+
+### Test n8n
+```bash
+curl -k https://n8n.spencer.lan/healthz/readiness
 ```
 
 ### Test Llama.cpp Embedding Service

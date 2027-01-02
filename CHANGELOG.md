@@ -7,6 +7,21 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
 
 ---
 
+## [2027-01-02]
+
+### Added
+- **n8n workflow automation (`n8n`, `n8n-runners`)**:
+  - Deployed n8n `3.7.9` at `https://n8n.spencer.lan` (LAN-only, own login) with an `n8n` database on `pgvector` and 14-day execution history.
+  - Workflow code runs in `n8n-runners` on an internal network, without access to the internet, databases or other services.
+  - Added a Prometheus job, a Homepage tile, [`docs/n8n.md`](docs/n8n.md), and `N8N_*` variables in [`.env.example`](.env.example).
+  - Added files stored by workflows to the nightly backup.
+  - Added an `n8n.spencer.lan` entry in OpenWrt `dnsmasq` (`dhcp`).
+
+### Fixed
+- Corrected the backup script and guide, which listed fixed databases. Every database, including `litellm`, was already being dumped.
+
+---
+
 ## [2027-01-01]
 
 ### Added
