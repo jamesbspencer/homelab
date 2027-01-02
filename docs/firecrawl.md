@@ -14,6 +14,9 @@ Firecrawl is an open-source web scraping, crawling, and search engine converting
 graph TD
     Clients[Open WebUI / Antigravity] -->|POST /v1/scrape<br/>POST /v1/crawl| Firecrawl[Firecrawl :3002]
     LiteLLM[LiteLLM] -->|POST /v2/search| Firecrawl
+    LiteLLM -->|/mcp| FirecrawlMCP[firecrawl-mcp :3000]
+    Clients -->|/mcp, Open WebUI| FirecrawlMCP
+    FirecrawlMCP -->|Search & scrape| Firecrawl
     
     subgraph Firecrawl Stack
         Firecrawl -->|Playwright Engine| Playwright[Playwright Service :3000]
@@ -31,6 +34,7 @@ graph TD
 | Container / Service | Image | Role |
 |---|---|---|
 | `firecrawl` | `ghcr.io/firecrawl/firecrawl:latest` | Unified container running API, main worker, extract worker, and reconcilers |
+| `firecrawl-mcp` | `ghcr.io/firecrawl/firecrawl-mcp-server` (pinned) | MCP server giving LiteLLM and Open WebUI chats search and scrape tools |
 | `rabbitmq` | `rabbitmq:3-management` | Real-time AMQP message broker for task dispatching |
 | `nuq-postgres` | `ghcr.io/firecrawl/nuq-postgres:latest` | Dedicated PostgreSQL instance housing NuQ queue schema and job history |
 | `playwright-service` | `ghcr.io/firecrawl/playwright-service:latest` | Headless Chromium browser rendering engine |
@@ -62,6 +66,17 @@ graph TD
 | `nuq-postgres` | `./nuq-postgres` | `/var/lib/postgresql/data` | Persists crawl queue tables and job state |
 
 
+
+---
+
+## 🔌 MCP Server (`firecrawl-mcp`)
+
+Serves Firecrawl's tools over MCP Streamable HTTP at `http://firecrawl-mcp:3000/mcp` on the `ai` network. Its clients are [LiteLLM](litellm.md#web-search-in-chat-firecrawl-mcp) and [Open WebUI](open-webui.md); both expose only `firecrawl_search` and `firecrawl_scrape`.
+
+* The endpoint has no client authentication. Do not publish a port or add a Traefik route; LiteLLM and Open WebUI check user access.
+* Keep `FIRECRAWL_API_URL` set. Without it, the server uses the Firecrawl cloud API.
+* `FIRECRAWL_MCP_ALLOWED_HOSTS` must list the hostname clients connect to; other `Host` headers get `403`.
+* Upgrade by changing `FIRECRAWL_MCP_VERSION` in `.env`, then `docker compose up -d --no-deps firecrawl-mcp`.
 
 ---
 

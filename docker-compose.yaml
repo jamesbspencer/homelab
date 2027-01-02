@@ -874,6 +874,34 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  # Firecrawl MCP server: gives LiteLLM and Open WebUI chats web search and scraping. No client auth, so keep it internal.
+  firecrawl-mcp:
+    image: ghcr.io/firecrawl/firecrawl-mcp-server:${FIRECRAWL_MCP_VERSION:-v3.47.0}
+    container_name: firecrawl-mcp
+    restart: unless-stopped
+    networks:
+      - ai
+    environment:
+      - HTTP_STREAMABLE_SERVER=true
+      # Keep set: without it the server uses the Firecrawl cloud API
+      - FIRECRAWL_API_URL=http://firecrawl:3002
+      - FIRECRAWL_MCP_ALLOWED_HOSTS=firecrawl-mcp
+      - FIRECRAWL_NO_SEARCH_FEEDBACK=true
+      - FIRECRAWL_NO_ENDPOINT_FEEDBACK=true
+    deploy:
+      resources:
+        limits:
+          memory: 512M
+    depends_on:
+      firecrawl:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:3000/health >/dev/null || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+
   gitea:
     image: gitea/gitea:${GITEA_VERSION:-28.4}
     container_name: gitea

@@ -31,9 +31,17 @@ search_tools:
       api_base: http://firecrawl:3002/v2
       api_key: os.environ/FIRECRAWL_API_KEY
 
-# MCP gateway: Context Vault memories at /memd/mcp.
-# The upstream token is the memd admin token, so keep allowed_tools an explicit list.
+# MCP gateway: Context Vault memories at /memd/mcp, web search and scraping at /firecrawl/mcp.
+# The memd upstream token is its admin token, so keep allowed_tools an explicit list.
 mcp_servers:
+  firecrawl:
+    url: http://firecrawl-mcp:3000/mcp
+    transport: http
+    auth_type: none
+    allowed_tools:
+      - firecrawl_search
+      - firecrawl_scrape
+
   memd:
     url: http://memd-internal:7811/mcp
     transport: http

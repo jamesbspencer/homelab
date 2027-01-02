@@ -37,7 +37,22 @@ curl -k https://llm.spencer.lan/v1/search/firecrawl-search \
 * Keep `api_base: http://firecrawl:3002/v2` set. Without it, LiteLLM calls the Firecrawl cloud API.
 * Each result's `snippet` holds the scraped page as markdown by default, so responses can be long. Limit them with `max_results`.
 * Every key can use the tool unless its `object_permission.search_tools` list restricts it.
-* This is search only: LiteLLM has no Firecrawl scrape or crawl provider, and models do not search automatically during chat.
+* This endpoint is for direct API calls. Models do not use it during chat; for that, use the Firecrawl MCP server below.
+
+## Web Search in Chat (Firecrawl MCP)
+
+[`firecrawl-mcp`](firecrawl.md#mcp-server-firecrawl-mcp) is registered in `mcp_servers` as `firecrawl`, limited to `firecrawl_search` and `firecrawl_scrape`. Models can call both tools during a chat.
+
+* **Chat page** (`/ui/chat`): select `firecrawl` as an MCP server for the conversation. Without it, the model answers from training data only.
+* **API clients**: add this to the `tools` of a `/v1/responses` request:
+
+  ```json
+  {"type": "mcp", "server_label": "firecrawl", "server_url": "litellm_proxy/mcp/firecrawl", "require_approval": "never"}
+  ```
+
+* **MCP clients**: connect to `https://llm.spencer.lan/firecrawl/mcp` with a LiteLLM key.
+* **Access**: proxy admins can use it. Other keys need a grant, either `"object_permission": {"mcp_servers": ["firecrawl"]}` on the key or an access group containing the server attached to the key (`"access_group_ids": ["<id>"]`). `Team1`'s group includes `firecrawl` and `memd`, but team membership alone is not enough: `require_key_mcp_access_defined` stops keys from inheriting team MCP access, so attach the group to each key.
+* **Response size**: search returns short excerpts, but a scraped page is returned in full and can use much of the 65,536-token context.
 
 ## Context Vault Memory (MCP)
 

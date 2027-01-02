@@ -17,6 +17,10 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added [`docs/litellm.md`](docs/litellm.md), a Homepage tile, and `LITELLM_VERSION` / `LITELLM_SALT_KEY` in [`.env.example`](.env.example).
   - Added the `firecrawl-search` tool, which serves web search at `/v1/search/firecrawl-search` through the self-hosted Firecrawl stack.
   - Connected Context Vault (`memd`) as an MCP server at `https://llm.spencer.lan/memd/mcp`, limited to 10 search, read, save, update, and forget tools. Keys need an explicit `memd` grant (`require_key_mcp_access_defined: true`). Added `MEMD_API_TOKEN` to [`.env.example`](.env.example).
+- **Firecrawl MCP server (`firecrawl-mcp`)**:
+  - Deployed `v3.47.0` on the `ai` network and registered it in LiteLLM as `firecrawl`, so models can search the web and scrape pages during chats. Only `firecrawl_search` and `firecrawl_scrape` are exposed, and non-admin keys need a grant. Added it to the `Team1` access group.
+  - Connected it to Open WebUI as `server:mcp:firecrawl` and attached it to all workspace models, including `vscode` and `vscode-coder`.
+  - Added `FIRECRAWL_MCP_VERSION` to [`.env.example`](.env.example).
 - **LiteLLM Lens (`lens`, `lens-clickhouse`)**:
   - Deployed Lens `0.15.0` with ClickHouse at `https://lens.spencer.lan` (LAN-only), recording timing, tokens, cost, and errors for LiteLLM requests, with 14-day retention.
   - Prompt and response text is left out of gateway records (`turn_off_message_logging: true`), and Lens analysis is disabled to avoid `llama-server` model swaps.

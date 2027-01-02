@@ -112,7 +112,7 @@ Open WebUI provides curated workspace models with custom capability profiles for
 | `qwen` | qwen-all | `qwen3.6-35b-a3b` | Full + Homelab Docs Knowledge Base (`homelab-docs`) + `server:oikb` | Homelab operations, infrastructure troubleshooting, knowledge queries |
 | `vfw` | VFW | `qwen3.6-35b-a3b` | Tuned Post 776 governance/SOP prompt (native tool calling, `temp=0.5`), `VFW` KB, GitHub MCP, Google Drive MCP, `openbao_vault`, `server:oikb` | VFW Post 776 document drafting, compliance, and governance |
 | `qwen3-coder-30b-a3b` | Qwen 3 Coder 30B A3B | Upstream MoE | Raw coding model | Local coding generation and code refactoring |
-| `vscode-coder` (alias `vscode`) | VSCode Coder | `qwen3-coder-30b-a3b` | **Raw Passthrough**: No tools, no memory, no knowledge, no web search | VS Code extensions (Continue, Cline, Roo Code, Aider) requiring clean prompt passthrough without prompt contamination |
+| `vscode-coder` (alias `vscode`) | VSCode Coder | `qwen3-coder-30b-a3b` | **Minimal**: no built-in tools, knowledge, or system prompt; `memd` and Firecrawl MCP tools only | VS Code extensions (Continue, Cline, Roo Code, Aider) requiring clean prompt passthrough without prompt contamination |
 
 ### Connecting VS Code to Open WebUI
 Configure your VS Code AI extension (Continue, Cline, Roo Code, etc.) with the following parameters:
@@ -141,6 +141,7 @@ Open WebUI integrates natively with **Open Terminal** (`ghcr.io/open-webui/open-
 
 * **Knowledge Base Sync (`server:oikb`)**: Registered as an internal OpenAPI Tool Server (`http://oikb:8080/openapi.json`, Bearer auth) and attached to `qwen` and `vfw` so models can trigger incremental Gitea → RAG re-syncs and inspect sync status mid-chat. See [`docs/oikb.md`](file:///data/homelab/docs/oikb.md).
 * **Google Drive Integration**: Dual integration via (1) the Google Drive MCP connector (`server:mcp:googledrive`, OAuth 2.1 static credentials) for tool-driven search/read, and (2) the native Google Picker API attachment picker (`ENABLE_GOOGLE_DRIVE_INTEGRATION=True`) in the chat `+` menu.
+* **Firecrawl MCP (`server:mcp:firecrawl`)**: Web search and page scraping through [`firecrawl-mcp`](firecrawl.md#mcp-server-firecrawl-mcp) (`http://firecrawl-mcp:3000/mcp`, no auth), attached to every workspace model. The connection's function filter limits it to `firecrawl_search,firecrawl_scrape`; attach it to new workspace models under **Tools**. This is separate from the built-in web search toggle, which also uses Firecrawl.
 * **GitHub MCP (`server:mcp:github`)**: Connected for repository, issue, and PR operations from chat.
 
 ---

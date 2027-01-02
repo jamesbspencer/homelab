@@ -18,7 +18,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](docs/context-vault.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
-| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search & `memd` MCP gateway; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
+| **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; no consumers yet) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
 | **LiteLLM Lens** | Request and agent tracing for the LiteLLM gateway (no prompt text, 14-day retention), backed by `lens-clickhouse` | `https://lens.spencer.lan` (:4318, LAN-only) | [Lens Guide](docs/lens.md) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
 | **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
@@ -101,6 +101,7 @@ flowchart TB
         
         subgraph FirecrawlStack ["Firecrawl Scraping Cluster (:3002)"]
             Firecrawl["Firecrawl Engine"]
+            FirecrawlMCP["Firecrawl MCP :3000"]
             Playwright["Playwright Service\n:3000"]
             RabbitMQ["RabbitMQ Broker\n:5672"]
             NuqPG[("NuQ-Postgres\n:5432")]
@@ -130,6 +131,9 @@ flowchart TB
     Memd -->|Vectors & Memories| PGVector
     LiteLLM -->|Keys & Spend| PGVector
     LiteLLM -->|/v2/search| Firecrawl
+    LiteLLM -->|/mcp| FirecrawlMCP
+    OpenWebUI -->|/mcp| FirecrawlMCP
+    FirecrawlMCP --> Firecrawl
     LiteLLM -->|/mcp| Memd
     Memd -->|URL Fetch| MemdFetch
     SearXNG -->|Result Cache| Valkey
