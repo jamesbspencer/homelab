@@ -1333,6 +1333,8 @@ services:
       - "--path.rootfs=/host"
       - "--path.procfs=/host/proc"
       - "--path.sysfs=/host/sys"
+      # Written by scripts/crowdsec-bouncer-metrics.sh
+      - "--collector.textfile.directory=/host/data/homelab/prometheus/textfile"
       - "--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc|run|var/lib/docker/.+)($|/)"
     volumes:
       - /:/host:ro,rslave

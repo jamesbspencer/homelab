@@ -91,6 +91,8 @@ docker exec -it crowdsec cscli metrics
 ```
 *Displays lines read from `/var/log/traefik/access.log`, parsed lines, and scenario trigger counts.*
 
+Dropped requests and alerts are also graphed on the Grafana **Homelab Overview** dashboard. See [Monitoring](monitoring.md#provisioning--dashboards).
+
 ### 5. Manually Ban an IP Address
 ```bash
 docker exec -it crowdsec cscli decisions add --ip 1.2.3.4 --duration 24h --reason "manual ban"

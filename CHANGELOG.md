@@ -26,6 +26,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added a `memd-public` Traefik router for `/mcp` and `/api/rpc` at `https://${MEMD_PUBLIC_DOMAIN}`, with Let's Encrypt TLS, Bearer auth, and a stricter rate limit (`memd-public-ratelimit`). `memd-ui` has no public route.
   - Added `MEMD_PUBLIC_DOMAIN` to [`.env.example`](.env.example).
 - **LAN access to `memd-ui`**: added a LAN-only Traefik route at `https://memd-ui.spencer.lan`, using the UI's token login.
+- **CrowdSec panels in Grafana**: added dropped requests and alerts to the Homelab Overview dashboard. Drop counts are exported every 5 minutes by [`scripts/crowdsec-bouncer-metrics.sh`](scripts/crowdsec-bouncer-metrics.sh) through the `node-exporter` textfile collector. See [`docs/monitoring.md`](docs/monitoring.md#provisioning--dashboards).
 
 ### Changed
 - Upgraded Context Vault (`memd`, `memd-fetch`, `memd-ui`) from `v0.2.0` to `v0.2.1`, which fixes the `memd-ui` login screen staying visible after login.

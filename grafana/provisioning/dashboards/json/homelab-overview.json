@@ -158,6 +158,46 @@
         { "expr": "sum by (code) (rate(traefik_entrypoint_requests_total[5m]))", "legendFormat": "HTTP {{code}}", "refId": "A" }
       ],
       "fieldConfig": { "defaults": { "unit": "reqps" } }
+    },
+    {
+      "id": 11,
+      "type": "stat",
+      "title": "CrowdSec Dropped Requests (7d)",
+      "description": "Requests the Traefik bouncer blocked in the last 7 days.",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(crowdsec_bouncer_dropped_requests)", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 } }
+    },
+    {
+      "id": 12,
+      "type": "stat",
+      "title": "CrowdSec Alerts (7d)",
+      "description": "Alerts raised by the local engine in the last 7 days.",
+      "gridPos": { "h": 4, "w": 4, "x": 0, "y": 24 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "sum(cs_alerts) or vector(0)", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0 } }
+    },
+    {
+      "id": 13,
+      "type": "timeseries",
+      "title": "CrowdSec Dropped Requests (previous hour)",
+      "description": "Requests blocked in the hour before each point. The bouncer reports about every 10 minutes.",
+      "gridPos": { "h": 8, "w": 10, "x": 4, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "clamp_min(sum(crowdsec_bouncer_dropped_requests) - sum(crowdsec_bouncer_dropped_requests offset 1h), 0)", "legendFormat": "Dropped", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "min": 0 } }
+    },
+    {
+      "id": 14,
+      "type": "timeseries",
+      "title": "CrowdSec Alerts by Scenario (previous hour)",
+      "description": "Alerts raised in the hour before each point.",
+      "gridPos": { "h": 8, "w": 10, "x": 14, "y": 20 },
+      "datasource": { "type": "prometheus", "uid": "prometheus" },
+      "targets": [{ "expr": "clamp_min(sum by (reason) (cs_alerts) - (sum by (reason) (cs_alerts offset 1h) or sum by (reason) (cs_alerts) * 0), 0) and on() (up{job=\"crowdsec\"} offset 1h == 1)", "legendFormat": "{{reason}}", "refId": "A" }],
+      "fieldConfig": { "defaults": { "unit": "none", "decimals": 0, "min": 0 } }
     }
   ]
 }

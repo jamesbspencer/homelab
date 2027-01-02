@@ -32,7 +32,12 @@ flowchart LR
 
 - **Prometheus config**: [`prometheus/prometheus.yml`](../prometheus/prometheus.yml) (15s scrape interval across `prometheus`, `node-exporter`, `nvidia-gpu`, `traefik`, `crowdsec`, `oikb`, `n8n`).
 - **Grafana datasource**: [`grafana/provisioning/datasources/prometheus.yml`](../grafana/provisioning/datasources/prometheus.yml) (auto-provisioned default Prometheus datasource).
-- **Pre-built dashboard**: [`grafana/provisioning/dashboards/json/homelab-overview.json`](../grafana/provisioning/dashboards/json/homelab-overview.json) — **Homelab Overview** (RTX 3060 temp/VRAM/power/utilization, host CPU/RAM/disk usage across `/`, `/var`, `/var/log`, `/data`, CrowdSec active bans, Traefik request rate & HTTP status codes).
+- **Pre-built dashboard**: [`grafana/provisioning/dashboards/json/homelab-overview.json`](../grafana/provisioning/dashboards/json/homelab-overview.json) — **Homelab Overview** (RTX 3060 temp/VRAM/power/utilization, host CPU/RAM/disk usage across `/`, `/var`, `/var/log`, `/data`, CrowdSec active bans, dropped requests and alerts, Traefik request rate & HTTP status codes).
+- **CrowdSec dropped requests**: CrowdSec does not publish these on `/metrics`, so [`scripts/crowdsec-bouncer-metrics.sh`](../scripts/crowdsec-bouncer-metrics.sh) writes them to `prometheus/textfile/`, which `node-exporter` reads. It needs this host crontab entry:
+  ```cron
+  */5 * * * * /data/homelab/scripts/crowdsec-bouncer-metrics.sh >> /data/homelab/backups/crowdsec-metrics.log 2>&1
+  ```
+  Both CrowdSec 7-day totals are rolling, because CrowdSec deletes older records.
 - **SSO integration**: Grafana runs with `GF_AUTH_PROXY_ENABLED=true` trusting Authentik ForwardAuth headers (`X-authentik-username`, `X-authentik-email`, `X-authentik-name`) via the `Grafana` application bound to `authentik Embedded Outpost`.
 
 ---

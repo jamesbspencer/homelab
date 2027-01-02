@@ -107,6 +107,7 @@ open-terminal/workspace/*
 # Observability runtime data (Prometheus TSDB & Grafana SQLite)
 prometheus/data/*
 !prometheus/data/.gitkeep
+prometheus/textfile/
 grafana/data/*
 !grafana/data/.gitkeep
 !open-terminal/workspace/.gitkeep
