@@ -18,6 +18,10 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added an `n8n.spencer.lan` entry in OpenWrt `dnsmasq` (`dhcp`).
   - Configured n8n in its UI: failure alerts to ntfy, a LiteLLM credential restricted to the `litellm` host, and AI model training turned off. See [`docs/n8n.md`](docs/n8n.md#settings-stored-in-the-database).
 
+- **n8n Assistant sandbox (`n8n-sandbox`)**:
+  - Runs the n8n sandbox service `1.21.0` in a KVM virtual machine, inside an unprivileged container on its own network. Sandboxes reach the public internet but not the homelab or LAN.
+  - Added `N8N_SANDBOX_VERSION`, `N8N_SANDBOX_API_KEY` and `KVM_GID` to [`.env.example`](.env.example).
+
 - **Public access to Context Vault (`memd`)**:
   - Added a `memd-public` Traefik router for `/mcp` and `/api/rpc` at `https://${MEMD_PUBLIC_DOMAIN}`, with Let's Encrypt TLS, Bearer auth, and a stricter rate limit (`memd-public-ratelimit`). `memd-ui` has no public route.
   - Added `MEMD_PUBLIC_DOMAIN` to [`.env.example`](.env.example).

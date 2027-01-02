@@ -18,7 +18,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Llama.cpp Embed** | Zero-VRAM Text Embeddings (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md#mounted-volumes--models) |
 | **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; intended for n8n AI steps) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](litellm.md) |
 | **LiteLLM Lens** | Request and agent tracing for the LiteLLM gateway (no prompt text, 14-day retention), backed by `lens-clickhouse` | `https://lens.spencer.lan` (:4318, LAN-only) | [Lens Guide](lens.md) |
-| **n8n** | Workflow automation, with workflow code isolated in `n8n-runners` | `https://n8n.spencer.lan` (:5678, LAN-only) | [n8n Guide](n8n.md) |
+| **n8n** | Workflow automation, with workflow code isolated in `n8n-runners` and Assistant code in the `n8n-sandbox` VM | `https://n8n.spencer.lan` (:5678, LAN-only) | [n8n Guide](n8n.md) |
 | **Knowledge Search** | Vector & Full-Text Knowledge Chunk Retrieval Substrate | `knowledge.spencer.lan`, `rag.spencer.lan` (:8000) | [Knowledge Search Guide](knowledge-search.md) |
 | **pgvector** | Unified Vector & Relational Database | `:5432` (Internal `db` network) | [pgvector Guide](pgvector.md) |
 | **Firecrawl Stack** | Web Scraper, Crawler & Search | `:3002` (Internal `ai` & `redis` networks) | [Firecrawl Guide](firecrawl.md) |
@@ -51,4 +51,5 @@ This directory contains in-depth documentation, architecture designs, configurat
 7. **`memd-egress`**: Dedicated outbound bridge network for `memd-fetch` so URL fetching does not share `net1` with control-plane services.
 8. **`lens-storage`**: Isolated internal bridge network between `lens` and `lens-clickhouse`.
 9. **`n8n-runners`**: Isolated internal bridge network between `n8n` and `n8n-runners`, which executes workflow code without access to the internet or other services.
-10. **Host Networking**: Utilized by `brscan-skey` (`network_mode: host`) to receive physical Brother scanner UDP button push events (port 54925) and SNMP device communication across the LAN.
+10. **`n8n-sandbox`**: Bridge network between `n8n` and the Assistant's sandbox VM, which reaches the public internet but is blocked from private addresses.
+11. **Host Networking**: Utilized by `brscan-skey` (`network_mode: host`) to receive physical Brother scanner UDP button push events (port 54925) and SNMP device communication across the LAN.

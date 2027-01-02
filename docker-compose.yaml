@@ -549,6 +549,7 @@ services:
       - ai
       - db
       - n8n-runners
+      - n8n-sandbox
     volumes:
       - ./n8n/data:/home/node/.n8n
       - /etc/localtime:/etc/localtime:ro
@@ -574,6 +575,11 @@ services:
       - EXECUTIONS_DATA_MAX_AGE=336
       - N8N_METRICS=true
       - N8N_DIAGNOSTICS_ENABLED=false
+      # Assistant code runs in the n8n-sandbox VM
+      - N8N_INSTANCE_AI_SANDBOX_ENABLED=true
+      - N8N_INSTANCE_AI_SANDBOX_PROVIDER=n8n-sandbox
+      - N8N_SANDBOX_SERVICE_URL=http://n8n-sandbox:8080
+      - N8N_SANDBOX_SERVICE_API_KEY=${N8N_SANDBOX_API_KEY:?set N8N_SANDBOX_API_KEY in .env}
     depends_on:
       pgvector:
         condition: service_healthy
@@ -615,6 +621,41 @@ services:
     pids_limit: 256
     cap_drop: [ALL]
     security_opt: [no-new-privileges:true]
+
+  # Runs code for the n8n Assistant inside a KVM virtual machine. n8n's sandbox runner needs a
+  # privileged container, so it runs in the VM and never on this host.
+  n8n-sandbox:
+    build:
+      context: ./n8n/sandbox
+    image: n8n-sandbox-vm:local
+    container_name: n8n-sandbox
+    restart: unless-stopped
+    networks:
+      - n8n-sandbox
+    user: "${N8N_SANDBOX_UID:-1000}:${KVM_GID:?set KVM_GID in .env}"
+    devices:
+      - /dev/kvm:/dev/kvm
+    volumes:
+      - ./n8n/sandbox/data:/vm
+    environment:
+      - SANDBOX_VERSION=${N8N_SANDBOX_VERSION:-1.21.0}
+      - SANDBOX_API_KEY=${N8N_SANDBOX_API_KEY:?set N8N_SANDBOX_API_KEY in .env}
+      - VM_CPUS=4
+      - VM_MEMORY=6G
+      - VM_DISK=40G
+    mem_limit: 7g
+    cpus: 4
+    pids_limit: 512
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    stop_grace_period: 2m
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://127.0.0.1:8080/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      # First start installs packages and downloads images inside the VM
+      start_period: 15m
 
   open-webui:
     image: ghcr.io/open-webui/open-webui:${OPENWEBUI_VERSION:-main}
@@ -1631,6 +1672,8 @@ networks:
   lens-storage:
     name: lens-storage
     internal: true
+  n8n-sandbox:
+    name: n8n-sandbox
   n8n-runners:
     name: n8n-runners
     internal: true

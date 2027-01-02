@@ -20,7 +20,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
 | **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; intended for n8n AI steps) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
 | **LiteLLM Lens** | Request and agent tracing for the LiteLLM gateway (no prompt text, 14-day retention), backed by `lens-clickhouse` | `https://lens.spencer.lan` (:4318, LAN-only) | [Lens Guide](docs/lens.md) |
-| **n8n** | Workflow automation, with workflow code isolated in `n8n-runners` | `https://n8n.spencer.lan` (:5678, LAN-only) | [n8n Guide](docs/n8n.md) |
+| **n8n** | Workflow automation, with workflow code isolated in `n8n-runners` and Assistant code in the `n8n-sandbox` VM | `https://n8n.spencer.lan` (:5678, LAN-only) | [n8n Guide](docs/n8n.md) |
 | **Knowledge Search** | Vector & full-text knowledge retrieval substrate and web UI | `https://knowledge.spencer.lan` / `https://rag.spencer.lan` (:8000) | [Knowledge Search Guide](docs/knowledge-search.md) |
 | **pgvector** | Unified vector & relational DB (Open WebUI relational + knowledge, Authentik, Gitea, Paperless, `memd`) | `pgvector:5432` (Internal `db` network) | [pgvector Guide](docs/pgvector.md) |
 | **Firecrawl Stack** | Web scraper, crawler, and search backend | `http://firecrawl:3002` (Internal `ai` network) | [Firecrawl Guide](docs/firecrawl.md) |
@@ -89,7 +89,7 @@ flowchart TB
         LiteLLM -->|/v1| LlamaServer
         Lens["LiteLLM Lens :4318\n(+ lens-clickhouse)"]
         LiteLLM -->|Request records| Lens
-        N8N["n8n :5678\n(+ n8n-runners, isolated)"]
+        N8N["n8n :5678\n(+ n8n-runners and n8n-sandbox VM, isolated)"]
         N8N -->|/v1| LiteLLM
         OpenWebUI -->|Direct Chat :8080/v1| LlamaServer
         OpenWebUI -->|Direct Embeddings :8081/v1| LlamaEmbed
@@ -212,7 +212,7 @@ flowchart TB
 ├── momoe/                   # MoMoE hybrid MoE engine data, packs & entrypoint
 │   ├── data/                # Downloaded GGUF weights, packs, configs and logs
 │   └── docker-entrypoint.sh # Container startup orchestrator & CLI pass-through
-├── n8n/                     # n8n runtime data (data/, gitignored)
+├── n8n/                     # n8n runtime data (data/, gitignored) & Assistant sandbox VM (sandbox/)
 ├── ntfy/                    # ntfy notification cache & persistent alert store
 ├── nuq-postgres/            # NuQ PostgreSQL persistent crawl state database
 ├── oikb/                    # Open WebUI Knowledge Base Sync daemon config & history

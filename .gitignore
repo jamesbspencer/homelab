@@ -117,6 +117,8 @@ lens/clickhouse/
 
 # n8n runtime data
 n8n/data/
+n8n/sandbox/data/*
+!n8n/sandbox/data/.gitkeep
 
 # OmniRoute runtime data and SQLite storage
 omniroute/data/*
