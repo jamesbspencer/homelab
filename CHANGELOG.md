@@ -16,6 +16,7 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added a Prometheus job, a Homepage tile, [`docs/n8n.md`](docs/n8n.md), and `N8N_*` variables in [`.env.example`](.env.example).
   - Added files stored by workflows to the nightly backup.
   - Added an `n8n.spencer.lan` entry in OpenWrt `dnsmasq` (`dhcp`).
+  - Configured n8n in its UI: failure alerts to ntfy, a LiteLLM credential restricted to the `litellm` host, and AI model training turned off. See [`docs/n8n.md`](docs/n8n.md#settings-stored-in-the-database).
 
 - **Public access to Context Vault (`memd`)**:
   - Added a `memd-public` Traefik router for `/mcp` and `/api/rpc` at `https://${MEMD_PUBLIC_DOMAIN}`, with Let's Encrypt TLS, Bearer auth, and a stricter rate limit (`memd-public-ratelimit`). `memd-ui` has no public route.

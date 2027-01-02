@@ -30,6 +30,20 @@ Workflows use container names on the `ai` network:
 
 Use the HTTP Request node for LiteLLM, with a timeout of about 300 seconds to allow for model loading. Create the key as described in the [LiteLLM guide](litellm.md#operations).
 
+The saved credential `LiteLLM (n8n key)` holds this key and can only be sent to the host `litellm`.
+
+## Failure alerts
+
+The workflow `Error alerts to ntfy` posts failures to the ntfy topic `alerts`, with a link to the failed execution. n8n has no instance-wide default, so select it in each new workflow under **Settings > Error Workflow**. It reports only production runs, not manual test runs.
+
+## Settings stored in the database
+
+These are set in the n8n UI, not in Compose. A database restore brings them back; a fresh install does not:
+
+* The `LiteLLM (n8n key)` credential and the `Error alerts to ntfy` workflow
+* The n8n Assistant connections: `qwen3.6-35b-a3b` for the model and SearXNG for web search
+* AI model training on instance data: off
+
 ## Webhooks
 
 Production webhook URLs start with `https://n8n.spencer.lan/webhook/` and work only on the LAN. Any LAN device can call a published webhook, so turn on authentication in the Webhook node.
