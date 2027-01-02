@@ -17,6 +17,14 @@ and this project adheres to date-based versioning (`YYYY-MM-DD`).
   - Added files stored by workflows to the nightly backup.
   - Added an `n8n.spencer.lan` entry in OpenWrt `dnsmasq` (`dhcp`).
 
+- **Public access to Context Vault (`memd`)**:
+  - Added a `memd-public` Traefik router for `/mcp` and `/api/rpc` at `https://${MEMD_PUBLIC_DOMAIN}`, with Let's Encrypt TLS, Bearer auth, and a stricter rate limit (`memd-public-ratelimit`). `memd-ui` has no public route.
+  - Added `MEMD_PUBLIC_DOMAIN` to [`.env.example`](.env.example).
+- **LAN access to `memd-ui`**: added a LAN-only Traefik route at `https://memd-ui.spencer.lan`, using the UI's token login.
+
+### Changed
+- Upgraded Context Vault (`memd`, `memd-fetch`, `memd-ui`) from `v0.2.0` to `v0.2.1`, which fixes the `memd-ui` login screen staying visible after login.
+
 ### Fixed
 - Corrected the backup script and guide, which listed fixed databases. Every database, including `litellm`, was already being dumped.
 

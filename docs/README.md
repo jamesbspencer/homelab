@@ -13,7 +13,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 | **Open WebUI** | Multi-Model Generative AI Chat Interface | `chat.spencer.lan`, `ai.spencer.lan` (:8080) | [Open WebUI Guide](open-webui.md) |
 | **Knowledge Base Sync (`oikb`)** | Incremental Open WebUI Knowledge Base Sync Daemon & OpenAPI Tool Server | `:8080` (Internal `ai` & `monitoring` networks) | [oikb Guide](oikb.md) |
 | **Open Terminal** | Sandboxed Remote Shell & Agent Substrate (OpenBao, GitHub & Gitea CLIs pre-installed) | `:8000` (Internal `ai` network) | [Open Terminal Guide](open-terminal.md) |
-| **Context Vault (`memd`)** | AI Memory Server, Hybrid Search & Policy-Checked URL Fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](context-vault.md) |
+| **Context Vault (`memd`)** | AI Memory Server, Hybrid Search & Policy-Checked URL Fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` and `https://${MEMD_PUBLIC_DOMAIN}` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `https://memd-ui.spencer.lan` (LAN-only, `ui` profile), `127.0.0.1:7812` | [Context Vault Guide](context-vault.md) |
 | **Llama.cpp Server** | Hybrid MoE LLM Engine (--n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM Text Embeddings (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](llama-cpp.md#mounted-volumes--models) |
 | **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; intended for n8n AI steps) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](litellm.md) |
@@ -42,7 +42,7 @@ This directory contains in-depth documentation, architecture designs, configurat
 ## 🌐 Network Topologies
 
 1. **`net1`**: Traefik edge network connecting reverse proxy to exposed web services (Open WebUI, Knowledge Search, Authentik Server, Dozzle, ntfy, OpenBao, Gitea, Paperless-ngx, OtterWiki, Homepage, Glances, Grafana, LiteLLM, Lens, n8n, Traefik API).
-2. **`traefik-memd`**: Dedicated bridge network shared exclusively by `traefik` and `memd` so `memd` does not share `net1` with header-trusting dashboards (`dozzle`, `grafana`).
+2. **`traefik-memd`**: Dedicated bridge network shared exclusively by `traefik`, `memd` and `memd-ui` so `memd` does not share `net1` with header-trusting dashboards (`dozzle`, `grafana`).
 2. **`ai`**: Private high-speed network for inter-service communication (Open WebUI, `oikb`, Open Terminal, Knowledge Search, `memd` (`memd-internal`), optional `memd-ui`, LiteLLM, llama-server, llama-embed, llama-embed-minilm, OpenBao, SearXNG, Firecrawl, `firecrawl-mcp`, ntfy, Gitea, Paperless-ngx, Homepage, Glances, n8n).
 3. **`db`**: Isolated database network hosting PostgreSQL instances (`pgvector`). Any service needing vector or relational database access connects to `db` (Open WebUI, Knowledge Search, Authentik, Gitea, Paperless-ngx, `memd`, LiteLLM, n8n).
 4. **`redis`**: Dedicated caching network shared between Valkey, SearXNG, Firecrawl, Authentik (sessions and task queue), Gitea (cache, session, and queue), and Paperless-ngx (Celery broker & cache).

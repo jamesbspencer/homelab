@@ -1445,7 +1445,7 @@ services:
       - "traefik.http.services.otterwiki-vfw-svc.loadbalancer.server.port=80"
 
   memd-fetch:
-    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd-fetch:${MEMD_VERSION:-v0.2.0}
+    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd-fetch:${MEMD_VERSION:-v0.2.1}
     container_name: memd-fetch
     user: "${PUID:-1000}:${PGID:-1000}"
     restart: unless-stopped
@@ -1478,7 +1478,7 @@ services:
       options: { max-size: "10m", max-file: "3" }
 
   memd:
-    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd:${MEMD_VERSION:-v0.2.0}
+    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd:${MEMD_VERSION:-v0.2.1}
     container_name: memd
     user: "${PUID:-1000}:${PGID:-1000}"
     restart: unless-stopped
@@ -1535,6 +1535,12 @@ services:
       - "traefik.http.routers.memd.tls=true"
       - "traefik.http.routers.memd.middlewares=lan-only@file,memd-ratelimit@file"
       - "traefik.http.routers.memd.service=memd-svc"
+      # Public WAN HTTPS API route (same two paths; Bearer auth, stricter rate limit, entrypoint geoblock + CrowdSec)
+      - "traefik.http.routers.memd-public.rule=Host(`${MEMD_PUBLIC_DOMAIN}`) && (Path(`/mcp`) || Path(`/api/rpc`))"
+      - "traefik.http.routers.memd-public.entrypoints=websecure"
+      - "traefik.http.routers.memd-public.tls.certresolver=letsencrypt"
+      - "traefik.http.routers.memd-public.middlewares=memd-public-ratelimit@file"
+      - "traefik.http.routers.memd-public.service=memd-svc"
       - "traefik.http.services.memd-svc.loadbalancer.server.port=7811"
     logging:
       driver: json-file
@@ -1542,7 +1548,7 @@ services:
 
   memd-ui:
     profiles: ["ui"]
-    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd-ui:${MEMD_VERSION:-v0.2.0}
+    image: ${MEMD_IMAGE_PREFIX:-ghcr.io/jamesbspencer/}memd-ui:${MEMD_VERSION:-v0.2.1}
     container_name: memd-ui
     user: "${PUID:-1000}:${PGID:-1000}"
     restart: unless-stopped
@@ -1565,6 +1571,7 @@ services:
       - ./memd/secrets/api_token:/run/secrets/api_token:ro
     networks:
       - ai
+      - traefik-memd
     depends_on:
       memd:
         condition: service_healthy
@@ -1574,6 +1581,24 @@ services:
       timeout: 5s
       retries: 3
       start_period: 15s
+    labels:
+      - "traefik.enable=true"
+      - "traefik.docker.network=traefik-memd"
+      # LAN-only UI route (token login in the UI). memd-ui accepts only loopback Host/Origin, so Traefik rewrites them;
+      # RPC calls are routed only when the browser's Origin is this UI, which preserves the cross-origin check.
+      - "traefik.http.routers.memd-ui.rule=Host(`memd-ui.spencer.lan`) && (Method(`GET`) || Method(`HEAD`))"
+      - "traefik.http.routers.memd-ui.entrypoints=websecure"
+      - "traefik.http.routers.memd-ui.tls=true"
+      - "traefik.http.routers.memd-ui.middlewares=lan-only@file,memd-ratelimit@file,memd-ui-host"
+      - "traefik.http.routers.memd-ui.service=memd-ui-svc"
+      - "traefik.http.routers.memd-ui-rpc.rule=Host(`memd-ui.spencer.lan`) && Method(`POST`) && Path(`/api/rpc`) && Header(`Origin`, `https://memd-ui.spencer.lan`)"
+      - "traefik.http.routers.memd-ui-rpc.entrypoints=websecure"
+      - "traefik.http.routers.memd-ui-rpc.tls=true"
+      - "traefik.http.routers.memd-ui-rpc.middlewares=lan-only@file,memd-ratelimit@file,memd-ui-host,memd-ui-origin"
+      - "traefik.http.routers.memd-ui-rpc.service=memd-ui-svc"
+      - "traefik.http.middlewares.memd-ui-host.headers.customrequestheaders.Host=127.0.0.1:7812"
+      - "traefik.http.middlewares.memd-ui-origin.headers.customrequestheaders.Origin=http://127.0.0.1:7812"
+      - "traefik.http.services.memd-ui-svc.loadbalancer.server.port=8080"
     logging:
       driver: json-file
       options: { max-size: "10m", max-file: "3" }

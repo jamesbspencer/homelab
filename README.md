@@ -15,7 +15,7 @@ Detailed architectural designs, configuration options, environment variables, an
 | **Open WebUI** | Multi-model generative AI chat & memory client (Fernet valve encryption at rest) | `https://chat.spencer.lan` / `https://ai.spencer.lan` (:8080) | [Open WebUI Guide](docs/open-webui.md) |
 | **Knowledge Base Sync (`oikb`)** | Incremental SHA-256 Knowledge Base sync daemon (Gitea + local docs) & OpenAPI tool server | `http://oikb:8080` (Internal `ai` & `monitoring` networks) | [oikb Guide](docs/oikb.md) |
 | **Open Terminal** | Sandboxed remote shell & agent execution substrate (OpenBao, GitHub, Gitea CLIs, SSH automation & PDF tools) | `:8000` (Internal `ai` network) | [Open Terminal Guide](docs/open-terminal.md) |
-| **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `127.0.0.1:7812` (`ui` profile) | [Context Vault Guide](docs/context-vault.md) |
+| **Context Vault (`memd`)** | Persistent AI memory server, hybrid search & policy-checked URL fetcher (`memd`, `memd-fetch`, optional `memd-ui`) | `https://memd.spencer.lan` and `https://${MEMD_PUBLIC_DOMAIN}` (`/mcp`, `/api/rpc`), `127.0.0.1:7811`, `https://memd-ui.spencer.lan` (LAN-only, `ui` profile), `127.0.0.1:7812` | [Context Vault Guide](docs/context-vault.md) |
 | **Llama.cpp Server** | Multi-Model Hybrid MoE Router (Qwen 3.6 35B & Qwen 3 Coder 30B, --n-cpu-moe GPU + RAM) | `:8080` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md) |
 | **Llama.cpp Embed** | Zero-VRAM text embedding runtime (CPU AVX-512) | `:8081` (Internal `ai` network) | [Llama.cpp Guide](docs/llama-cpp.md#mounted-volumes--models) |
 | **LiteLLM** | OpenAI-compatible LLM gateway for `llama-server` (virtual keys, spend tracking, Firecrawl web search, `memd` & `firecrawl` MCP gateway; intended for n8n AI steps) | `https://llm.spencer.lan` (:4000, LAN-only) | [LiteLLM Guide](docs/litellm.md) |
@@ -70,6 +70,7 @@ flowchart TB
         Traefik -->|glances / stats| GlancesUI["Glances :61208"]
         Traefik -->|traefik| TraefikDash["Traefik :internal"]
         Traefik -->|"memd (/mcp, /api/rpc)"| Memd
+        Traefik -->|"memd-ui (LAN-only)"| MemdUI
         Traefik -->|llm| LiteLLM
         Traefik -->|lens| Lens
         Traefik -->|n8n| N8N
@@ -82,7 +83,7 @@ flowchart TB
         OpenTerminal["Open Terminal Sandbox\n:8000 (Agent Shell & Files)"]
         OIKB["oikb Knowledge Base Sync\n:8080 (Gitea + Docs -> RAG)"]
         Memd["Context Vault (memd)\nmemd.spencer.lan / 127.0.0.1:7811"]
-        MemdUI["memd-ui (profile: ui)\n127.0.0.1:7812"]
+        MemdUI["memd-ui (profile: ui)\nmemd-ui.spencer.lan / 127.0.0.1:7812"]
         
         LiteLLM["LiteLLM Gateway :4000"]
         LiteLLM -->|/v1| LlamaServer

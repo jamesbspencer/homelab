@@ -26,6 +26,13 @@ http:
         average: 60
         burst: 120
 
+    # Public memd route: 120 requests per minute per client IP
+    memd-public-ratelimit:
+      rateLimit:
+        average: 120
+        period: 1m
+        burst: 60
+
     crowdsec-bouncer:
       plugin:
         crowdsec-bouncer:
